@@ -1,7 +1,7 @@
 import "dotenv/config";
 
 import mongoose from "mongoose";
-import { connectDB } from "../lib/db.js";
+import { connectDb } from "../lib/db.js";
 import User from "../models/user.model.js";
 
 const seedUsers = [
@@ -93,7 +93,7 @@ const seedUsers = [
 ];
 
 async function seedDatabase() {
-  await connectDB();
+  await connectDb();
 
   const result = await User.bulkWrite(
     seedUsers.map(([clerkId, fullName, email, profilePic]) => ({

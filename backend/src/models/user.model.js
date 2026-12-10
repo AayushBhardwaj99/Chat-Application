@@ -1,25 +1,29 @@
-import mongoose, { mongo }  from "mongoose";   
+import mongoose from "mongoose";
 
-const UserSchema = new mongoose.Schema({
-    clerkId :{
-        type: String ,
-        required : true ,
-        unique : true
+const userSchema = new mongoose.Schema(
+  {
+    clerkId: {
+      type: String,
+      required: true,
+      unique: true,
     },
-    email :{
-        type: String ,
-        required : true ,
-        unique : true
+    email: {
+      type: String,
+      required: true,
+      unique: true,
     },
-    fullName :{
-        type: String ,
-        required : true ,
+    fullName: {
+      type: String,
+      required: true,
     },
-    profilePic :{
-        type: String ,
-        default:""
+    profilePic: {
+      type: String,
+      default: "",
     },
-},{timestamps:true})
+  },
+  { timestamps: true }, // createdAt & updatedAt
+);
 
-const User = mongoose.model("User", UserSchema);
-export default User 
+const User = mongoose.model("User", userSchema);
+
+export default User;

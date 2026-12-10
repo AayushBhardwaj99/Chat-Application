@@ -8,16 +8,15 @@ import path from "path";
 
 import { clerkMiddleware } from "@clerk/express";
 
-import User from "./models/user.model.js";
-import { connectDB } from "./lib/db.js";
-import job from "./lib/cron.js";
+import { connectDb } from "./src/lib/db.js";
+import job from "./src/lib/cron.js";
 
-import clerkWebhook from "./webhooks/clerk.webhook.js";
-import authRoutes from "./routes/auth.route.js";
-import messageRoutes from "./routes/message.route.js";
-import { app, server } from "./lib/socket.js";
+import clerkWebhook from "./src/webhooks/clerk.webhooks.js";
+import authRoutes from "./src/routes/auth.route.js";
+import messageRoutes from "./src/routes/message.route.js";
+import { app, server } from "./src/lib/socket.js";
 
-const PORT = process.env.PORT;
+const PORT = process.env.PORT || 3002;
 const FRONTEND_URL = process.env.FRONTEND_URL;
 
 const publicDir = path.join(process.cwd(), "public");
@@ -47,7 +46,7 @@ if (fs.existsSync(publicDir)) {
 }
 
 server.listen(PORT, () => {
-  connectDB();
+  connectDb();
   console.log("Server is up and running on PORT:", PORT);
 
   if (process.env.NODE_ENV === "production") job.start();
