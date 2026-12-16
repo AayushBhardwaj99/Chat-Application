@@ -1,21 +1,16 @@
 import './App.css'
-import { Show, SignInButton, SignUpButton, UserButton } from '@clerk/react'
+import { Button } from '@heroui/react';
 
 function App() {
   return (
     <div>
-      <h1>hi</h1>
-      <header>
-        <Show when="signed-out">
-          <SignInButton mode="modal"/>
-          <SignUpButton mode="modal"/>
-        </Show>
-        <Show when="signed-in">
-          <UserButton />
-        </Show>
-      </header>
+      <h1>Hii</h1>
+          <Button>
+      My Button
+    </Button>
     </div>
-  )
+
+  );
 }
 
 export default App
