@@ -5,6 +5,12 @@ export const WALLPAPER_SECTIONS = [
 
 export const WALLPAPERS = [
   {
+    id: "red-shadow",
+    category: "desktop",
+    label: "Red Shadow",
+    url: "/wallpapers/Red-Shadow.png",
+  },
+  {
     id: "red-forest",
     category: "desktop",
     label: "Red Forest",
