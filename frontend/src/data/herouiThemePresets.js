@@ -1,10 +1,10 @@
 /** HeroUI-style accent presets (Theme Builder palette). IDs match `data-theme-preset` in CSS. */
 export const HERO_UI_THEME_PRESETS = [
   {
-    id: "default",
-    label: "Default",
+    id: "netflix",
+    label: "Netflix",
     swatch:
-      "radial-gradient(circle at 30% 25%, oklch(0.78 0.14 250), oklch(0.55 0.2 255) 55%, oklch(0.48 0.18 260))",
+      "radial-gradient(circle at 30% 25%, oklch(0.62 0.24 25), oklch(0.48 0.22 22) 55%, oklch(0.38 0.2 18))",
   },
   {
     id: "sky",
@@ -25,10 +25,10 @@ export const HERO_UI_THEME_PRESETS = [
       "radial-gradient(circle at 30% 25%, oklch(0.92 0.1 165), oklch(0.75 0.14 160) 55%, oklch(0.62 0.12 155))",
   },
   {
-    id: "netflix",
-    label: "Netflix",
+    id: "default",
+    label: "Sky",
     swatch:
-      "radial-gradient(circle at 30% 25%, oklch(0.62 0.24 25), oklch(0.48 0.22 22) 55%, oklch(0.38 0.2 18))",
+      "radial-gradient(circle at 30% 25%, oklch(0.78 0.14 250), oklch(0.55 0.2 255) 55%, oklch(0.48 0.18 260))",
   },
   {
     id: "uber",
@@ -68,4 +68,4 @@ export const HERO_UI_THEME_PRESETS = [
   },
 ];
 
-export const DEFAULT_THEME_PRESET_ID = "default";
+export const DEFAULT_THEME_PRESET_ID = "netflix";

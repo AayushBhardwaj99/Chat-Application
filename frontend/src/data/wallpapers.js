@@ -5,6 +5,30 @@ export const WALLPAPER_SECTIONS = [
 
 export const WALLPAPERS = [
   {
+    id: "red-forest",
+    category: "desktop",
+    label: "Red Forest",
+    url: "/wallpapers/Red-forest.jpg",
+  },
+  {
+    id: "earth-from-moon",
+    category: "desktop",
+    label: "Earth from Moon",
+    url: "/wallpapers/earth-from-moon.jpeg",
+  },
+  {
+    id: "iceberg",
+    category: "desktop",
+    label: "Iceberg",
+    url: "/wallpapers/iceberg.jpg",
+  },
+  {
+    id: "spaceship-leaving",
+    category: "desktop",
+    label: "Spaceship Leaving",
+    url: "/wallpapers/spaceship-leaving.jpeg",
+  },
+  {
     id: "sonoma-horizon",
     category: "desktop",
     label: "Sonoma Horizon",

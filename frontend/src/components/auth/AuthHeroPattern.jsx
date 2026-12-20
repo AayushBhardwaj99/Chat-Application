@@ -14,7 +14,7 @@ export function AuthHeroPattern() {
     <>
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 hidden bg-[radial-gradient(ellipse_90%_70%_at_50%_40%,rgba(0,122,255,0.2),transparent_62%)] dark:block"
+        className="pointer-events-none absolute inset-0 hidden bg-[radial-gradient(ellipse_90%_70%_at_50%_40%,rgba(229,9,20,0.22),transparent_62%)] dark:block"
       />
       <div
         aria-hidden
