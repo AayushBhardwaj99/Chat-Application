@@ -1,8 +1,8 @@
 const cardClassName = [
   "relative overflow-hidden rounded-[1.75rem]",
-  "border border-black/8 bg-white/75 backdrop-blur-2xl",
+  "border border-black/8 bg-white/75 backdrop-blur-xl",
   "shadow-[0_32px_90px_-24px_rgba(0,0,0,0.18),0_0_1px_rgba(0,0,0,0.06)]",
-  "dark:border-white/12 dark:bg-[#141416]/82",
+  "dark:border-white/10 dark:bg-[rgba(24,24,27,0.65)]",
   "dark:shadow-[0_40px_100px_-28px_rgba(0,0,0,0.75),0_0_0_1px_rgba(255,255,255,0.06)_inset]",
 ].join(" ");
 

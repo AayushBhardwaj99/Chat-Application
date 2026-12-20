@@ -13,11 +13,12 @@ const logoTileClassName = [
 ].join(" ");
 
 const continueButtonClassName = [
-  "group relative h-13 overflow-hidden rounded-2xl text-[15px] font-semibold",
-  "shadow-xl shadow-accent/45 dark:shadow-accent/35",
+  "group relative h-13 overflow-hidden rounded-2xl py-3.5 text-[15px] font-semibold text-white",
+  "bg-linear-to-r from-[#ef4444] to-[#dc2626]",
+  "shadow-[0_8px_28px_rgba(220,38,38,0.35)] transition-all duration-200",
+  "hover:shadow-[0_8px_32px_rgba(220,38,38,0.55)]",
   "after:pointer-events-none after:absolute after:inset-0 after:rounded-2xl",
   "after:shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]",
-  "dark:after:shadow-[inset_0_1px_0_rgba(255,255,255,0.15)]",
 ].join(" ");
 
 export function AuthActionPanel() {
@@ -25,6 +26,25 @@ export function AuthActionPanel() {
 
   return (
     <section className="relative flex flex-1 flex-col items-stretch justify-center overflow-hidden px-5 py-12 sm:px-10 md:px-14 md:py-10 lg:px-16">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 opacity-45 dark:opacity-100"
+        style={{
+          backgroundImage: "radial-gradient(rgba(255,255,255,0.08) 1px, transparent 1px)",
+          backgroundSize: "20px 20px",
+          WebkitMaskImage:
+            "radial-gradient(ellipse 75% 70% at 50% 50%, #000 40%, transparent 100%)",
+          maskImage: "radial-gradient(ellipse 75% 70% at 50% 50%, #000 40%, transparent 100%)",
+        }}
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute right-[10%] top-[14%] h-72 w-72 rounded-full bg-[rgba(220,38,38,0.14)] blur-3xl"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute bottom-[14%] left-[10%] h-72 w-72 rounded-full bg-[rgba(220,38,38,0.14)] blur-3xl"
+      />
       <AuthCardShell>
         <div className="mb-8 flex flex-col items-center text-center">
           <div className="relative mb-5">
@@ -58,14 +78,14 @@ export function AuthActionPanel() {
             <span className="relative z-1 flex items-center justify-center gap-2">
               Continue
               <ArrowRightIcon
-                className="size-4 transition-transform group-hover:translate-x-0.5"
+                className="size-4 transition-transform duration-200 group-hover:translate-x-1"
                 aria-hidden
               />
             </span>
           </Button>
         }
 
-        <div className="mt-8 flex items-center justify-center gap-2 border-t border-black/6 pt-6 text-[11px] text-[#8E8E93] dark:border-white/8 dark:text-[#636366]">
+        <div className="mt-8 flex items-center justify-center gap-2 border-t border-black/6 pt-6 text-[11px] text-[#71717A] dark:border-white/[0.06] dark:text-[#A1A1AA]">
           <ShieldCheckIcon
             className="size-3.5 shrink-0 text-[#34C759] dark:text-[#30D158]"
             strokeWidth={2}
