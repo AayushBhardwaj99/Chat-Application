@@ -30,7 +30,7 @@ export async function protectRoute(req, res, next) {
             profilePic: clerkUser.imageUrl || "",
           },
         },
-        { upsert: true, new: true },
+        { upsert: true, returnDocument: "after" },
       );
     }
 
