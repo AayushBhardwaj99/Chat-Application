@@ -1,11 +1,6 @@
 import { create } from "zustand";
-import { axiosInstance } from "../lib/axios";
+import { API_URL, axiosInstance } from "../lib/axios";
 import { io } from "socket.io-client";
-
-const BASE_URL =
-  import.meta.env.MODE === "development"
-    ? import.meta.env.VITE_API_URL || "http://localhost:3002"
-    : "/";
 
 export const useAuthStore = create((set, get) => ({
   authUser: null,
@@ -37,7 +32,7 @@ export const useAuthStore = create((set, get) => ({
   connectSocket: (user) => {
     if (!user || get().socket?.connected) return;
 
-    const socket = io(BASE_URL, { query: { userId: user._id } });
+    const socket = io(API_URL, { query: { userId: user._id } });
 
     set({ socket });
 

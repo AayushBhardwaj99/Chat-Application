@@ -17,7 +17,10 @@ import messageRoutes from "./src/routes/message.route.js";
 import { app, server } from "./src/lib/socket.js";
 
 const PORT = process.env.PORT || 3002;
-const FRONTEND_URL = process.env.FRONTEND_URL;
+const FRONTEND_ORIGINS = (process.env.FRONTEND_URL || "http://localhost:5173")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
 
 const publicDir = path.join(process.cwd(), "public");
 
@@ -25,7 +28,7 @@ const publicDir = path.join(process.cwd(), "public");
 app.use("/api/webhooks/clerk", express.raw({ type: "application/json" }), clerkWebhook);
 
 app.use(express.json());
-app.use(cors({ origin: FRONTEND_URL, credentials: true }));
+app.use(cors({ origin: FRONTEND_ORIGINS, credentials: true }));
 app.use(clerkMiddleware());
 
 app.get("/health", (req, res) => {
