@@ -10,7 +10,11 @@ export function MessageList() {
   const messagesScrollRef = useScrollToBottom(activeConversationId, lastMessageId);
 
   return (
-    <div className="chat-wallpaper relative flex flex-1 flex-col overflow-hidden">
+    <div
+      className={`relative flex flex-1 flex-col overflow-hidden ${
+        activeConversation ? "chat-wallpaper" : ""
+      }`}
+    >
       {activeConversation ? (
         <div
           ref={messagesScrollRef}
