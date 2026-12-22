@@ -11,3 +11,20 @@ export const axiosInstance = axios.create({
   baseURL: `${API_URL}/api`,
   withCredentials: true,
 });
+
+let getAuthToken = null;
+
+export function setAuthTokenGetter(getter) {
+  getAuthToken = getter;
+}
+
+axiosInstance.interceptors.request.use(async (config) => {
+  if (getAuthToken) {
+    const token = await getAuthToken();
+    if (token) {
+      config.headers = config.headers ?? {};
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+  }
+  return config;
+});
