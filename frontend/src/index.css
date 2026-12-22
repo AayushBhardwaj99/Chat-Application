@@ -54,3 +54,19 @@
     transform: translateX(100%);
   }
 }
+
+.chat-wallpaper {
+  background-color: #0b0c0e;
+  background-image:
+    radial-gradient(ellipse at center, transparent 40%, rgba(0, 0, 0, 0.28) 100%),
+    url("/wallpapers/veyra-doodle-dark.svg");
+  background-repeat: no-repeat, repeat;
+  background-size: 100% 100%, 340px 340px;
+  background-position: center, 0 0;
+}
+
+@media (min-width: 640px) {
+  .chat-wallpaper {
+    background-size: 100% 100%, 400px 400px;
+  }
+}
