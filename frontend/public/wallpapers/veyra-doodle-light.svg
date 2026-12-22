@@ -1,0 +1,178 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400" fill="none">
+  <g stroke="#000000" stroke-opacity="0.055" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Speech bubble with lines (top-left) -->
+    <g transform="translate(34, 30) rotate(-10)">
+      <path d="M0 10C0 4.5 4.5 0 10 0H34C39.5 0 44 4.5 44 10V24C44 29.5 39.5 34 34 34H16L6 42V34H10C4.5 34 0 29.5 0 24V10Z"/>
+      <line x1="10" y1="12" x2="34" y2="12"/>
+      <line x1="10" y1="20" x2="26" y2="20"/>
+    </g>
+
+    <!-- Paper plane (top-center) -->
+    <g transform="translate(152, 26) rotate(8)">
+      <path d="M0 18L42 2L28 38L19 23L0 18Z"/>
+      <line x1="42" y1="2" x2="19" y2="23"/>
+    </g>
+
+    <!-- Headphones (top-right) -->
+    <g transform="translate(268, 28) rotate(-8)">
+      <path d="M4 26V18C4 8.5 11.5 1 21 1C30.5 1 38 8.5 38 18V26"/>
+      <rect x="0" y="23" width="9" height="15" rx="4"/>
+      <rect x="33" y="23" width="9" height="15" rx="4"/>
+    </g>
+
+    <!-- Sparkle star (edge right/top) -->
+    <path d="M362 34L365 44L375 47L365 50L362 60L359 50L349 47L359 44L362 34Z"/>
+
+    <!-- Crescent moon & star (upper-left) -->
+    <g transform="translate(96, 102) rotate(-14)">
+      <path d="M22 2A16 16 0 1 0 36 24A13 13 0 1 1 22 2Z"/>
+      <circle cx="29" cy="10" r="1.5"/>
+    </g>
+
+    <!-- Camera (upper-center) -->
+    <g transform="translate(198, 96) rotate(6)">
+      <rect x="0" y="8" width="42" height="28" rx="6"/>
+      <path d="M12 8L15 2H27L30 8"/>
+      <circle cx="21" cy="22" r="7"/>
+      <circle cx="34" cy="14" r="1.5"/>
+    </g>
+
+    <!-- Coffee mug (upper-right) -->
+    <g transform="translate(316, 106) rotate(-12)">
+      <path d="M0 6H26V24C26 30.6 20.6 36 14 36H12C5.4 36 0 30.6 0 24V6Z"/>
+      <path d="M26 11H31C34.3 11 37 13.7 37 17C37 20.3 34.3 23 31 23H26"/>
+      <path d="M8 -2C8 0 6 1 6 3"/>
+      <path d="M17 -3C17 -1 15 0 15 2"/>
+    </g>
+
+    <!-- Music note (mid-left) -->
+    <g transform="translate(28, 134) rotate(12)">
+      <path d="M10 30V7L30 2V25"/>
+      <circle cx="6" cy="30" r="4"/>
+      <circle cx="26" cy="25" r="4"/>
+      <line x1="10" y1="13" x2="30" y2="8"/>
+    </g>
+
+    <!-- Heart (mid-left lower) -->
+    <g transform="translate(132, 168) rotate(-12)">
+      <path d="M18 32C18 32 2 21 2 10.5C2 5.2 6.2 1 11.2 1C14.3 1 17 2.6 18 5C19 2.6 21.7 1 24.8 1C29.8 1 34 5.2 34 10.5C34 21 18 32 18 32Z"/>
+    </g>
+
+    <!-- Saturn planet (center) -->
+    <g transform="translate(232, 172) rotate(-18)">
+      <circle cx="24" cy="18" r="12"/>
+      <ellipse cx="24" cy="18" rx="26" ry="7"/>
+    </g>
+
+    <!-- Lightning bolt (mid-right) -->
+    <g transform="translate(342, 186) rotate(10)">
+      <path d="M16 0L2 20H14L11 36L26 15H14L16 0Z"/>
+    </g>
+
+    <!-- Double-check / read receipt (lower-left) -->
+    <g transform="translate(52, 224) rotate(-6)">
+      <path d="M2 16L10 24L26 6"/>
+      <path d="M12 16L20 24L36 6"/>
+    </g>
+
+    <!-- Clock (lower-center-left) -->
+    <g transform="translate(148, 240) rotate(8)">
+      <circle cx="19" cy="19" r="18"/>
+      <path d="M19 9V19L26 23"/>
+    </g>
+
+    <!-- Minimal phone / chat device (lower-center-right) -->
+    <g transform="translate(248, 244) rotate(14)">
+      <rect x="0" y="0" width="26" height="44" rx="5"/>
+      <line x1="9" y1="6" x2="17" y2="6"/>
+      <circle cx="13" cy="37" r="1.8"/>
+      <line x1="6" y1="15" x2="20" y2="15"/>
+      <line x1="6" y1="22" x2="16" y2="22"/>
+    </g>
+
+    <!-- Leaf (far right lower) -->
+    <g transform="translate(318, 266) rotate(-20)">
+      <path d="M2 30C2 14 14 2 30 2C30 18 18 30 2 30Z"/>
+      <path d="M2 30L21 11"/>
+    </g>
+
+    <!-- Minimal envelope (bottom-left) -->
+    <g transform="translate(30, 314) rotate(9)">
+      <rect x="0" y="0" width="40" height="27" rx="4"/>
+      <path d="M2 3L20 16L38 3"/>
+    </g>
+
+    <!-- Infinity loop (bottom-center-left) -->
+    <g transform="translate(116, 336) rotate(-10)">
+      <path d="M14 18C7 18 2 14 2 9C2 4 7 0 14 0C22 0 26 18 34 18C41 18 46 14 46 9C46 4 41 0 34 0C26 0 22 18 14 18Z"/>
+    </g>
+
+    <!-- Padlock (bottom-center) -->
+    <g transform="translate(208, 326) rotate(-6)">
+      <rect x="0" y="14" width="28" height="22" rx="4"/>
+      <path d="M6 14V9C6 4.6 9.6 1 14 1C18.4 1 22 4.6 22 9V14"/>
+      <circle cx="14" cy="24" r="2"/>
+    </g>
+
+    <!-- Small speech bubble "Hi" / dots (bottom-right) -->
+    <g transform="translate(292, 338) rotate(8)">
+      <path d="M0 9C0 4 4 0 9 0H31C36 0 40 4 40 9V21C40 26 36 30 31 30H24L18 37L12 30H9C4 30 0 26 0 21V9Z"/>
+      <circle cx="12" cy="15" r="1.4"/>
+      <circle cx="20" cy="15" r="1.4"/>
+      <circle cx="28" cy="15" r="1.4"/>
+    </g>
+
+    <!-- Compass / diamond star (edge-wrapped top & bottom) -->
+    <g transform="translate(226, 386)">
+      <path d="M0 -8L2 -2L8 0L2 2L0 8L-2 2L-8 0L-2 -2L0 -8Z"/>
+    </g>
+    <g transform="translate(226, -14)">
+      <path d="M0 -8L2 -2L8 0L2 2L0 8L-2 2L-8 0L-2 -2L0 -8Z"/>
+    </g>
+
+    <!-- Edge-wrapped circle ring (left & right seams) -->
+    <circle cx="0" cy="212" r="10"/>
+    <circle cx="400" cy="212" r="10"/>
+
+    <!-- Edge-wrapped wave (top & bottom seams) -->
+    <path d="M352 400C356 394 364 394 368 400"/>
+    <path d="M352 0C356 6 364 6 368 0"/>
+
+    <!-- Subtle abstract wave -->
+    <path d="M74 176C80 170 88 170 94 176C100 182 108 182 114 176"/>
+    <path d="M180 162C186 156 194 156 200 162"/>
+    <path d="M332 146C338 140 346 140 352 146"/>
+    <path d="M182 308C188 302 196 302 202 308"/>
+
+    <!-- Minimal sparkles & geometric accents -->
+    <path d="M124 58L126 64L132 66L126 68L124 74L122 68L116 66L122 64L124 58Z"/>
+    <path d="M294 148L296 154L302 156L296 158L294 164L292 158L286 156L292 154L294 148Z"/>
+    <path d="M98 286L100 292L106 294L100 296L98 302L96 296L90 294L96 292L98 286Z"/>
+    <path d="M372 316L374 322L380 324L374 326L372 332L370 326L364 324L370 322L372 316Z"/>
+    <path d="M22 86L24 90L28 92L24 94L22 98L20 94L16 92L20 90L22 86Z"/>
+    <path d="M368 242L370 246L374 248L370 250L368 254L366 250L362 248L366 246L368 242Z"/>
+
+    <!-- Subtle tiny open rings -->
+    <circle cx="84" cy="24" r="3"/>
+    <circle cx="222" cy="54" r="2.5"/>
+    <circle cx="318" cy="76" r="3"/>
+    <circle cx="62" cy="108" r="2.5"/>
+    <circle cx="168" cy="126" r="3"/>
+    <circle cx="282" cy="120" r="2"/>
+    <circle cx="378" cy="118" r="3"/>
+    <circle cx="46" cy="188" r="2.5"/>
+    <circle cx="192" cy="212" r="3"/>
+    <circle cx="298" cy="218" r="2.5"/>
+    <circle cx="358" cy="296" r="2.5"/>
+    <circle cx="118" cy="264" r="2"/>
+    <circle cx="224" cy="288" r="2.5"/>
+    <circle cx="64" cy="284" r="3"/>
+    <circle cx="170" cy="368" r="2.5"/>
+    <circle cx="268" cy="368" r="3"/>
+    <circle cx="348" cy="378" r="2.5"/>
+    <circle cx="16" cy="276" r="2.5"/>
+    <circle cx="384" cy="72" r="2"/>
+    <circle cx="14" cy="376" r="3"/>
+    <circle cx="88" cy="382" r="2.5"/>
+  </g>
+</svg>
