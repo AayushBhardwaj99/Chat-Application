@@ -4,8 +4,10 @@ import https from "node:https";
 
 // every 14 minutes send a GET request to the health endpoint
 const job = new CronJob("*/14 * * * *", function () {
-  const base = process.env.FRONTEND_URL;
-  if (!base) return;
+  const base =
+    process.env.API_URL ||
+    process.env.RENDER_EXTERNAL_URL ||
+    "https://chat-application-a2vl.onrender.com";
   const url = new URL("/health", base).href;
   const client = url.startsWith("https:") ? https : http;
 
