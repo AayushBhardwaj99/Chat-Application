@@ -1,23 +1,35 @@
-
+import { Moon, Sun } from "lucide-react";
+import { useTheme } from "../../context/theme";
 import { APP_NAME, AppLogo } from "../AppLogo";
-import { ThemeToggle } from "../ThemeToggle";
 
-function AuthHeader() {
+export default function AuthHeader() {
+  const { theme, setTheme } = useTheme();
+
   return (
-    <header className="sticky top-0 z-10 flex shrink-0 items-center gap-2 border-b border-black/10 bg-[#F6F6F6]/95 px-3 py-2 backdrop-blur-md dark:border-white/10 dark:bg-[#1C1C1E]/95">
-      <div className="flex flex-1 items-center gap-2.5 px-1">
-        <AppLogo size={30} className="rounded-[7px]" alt="" />
-
-        <div>
-          <p className="truncate text-[15px] font-semibold leading-tight">{APP_NAME}</p>
-          <p className="truncate text-xs text-[#8E8E93] dark:text-[#98989D]">Private session</p>
-        </div>
+    <header className="flex items-center justify-between">
+      <div className="auth-brand">
+        <AppLogo size={48} alt="" />
+        {APP_NAME}
+        <span>Personal Messaging</span>
       </div>
-
-      <div className="flex shrink-0 items-center gap-0.5">
-        <ThemeToggle />
+      <div className="auth-theme" role="group" aria-label="Color theme">
+        <button
+          type="button"
+          aria-label="Light theme"
+          aria-pressed={theme === "light"}
+          onClick={() => setTheme("light")}
+        >
+          <Sun aria-hidden />
+        </button>
+        <button
+          type="button"
+          aria-label="Dark theme"
+          aria-pressed={theme === "dark"}
+          onClick={() => setTheme("dark")}
+        >
+          <Moon aria-hidden />
+        </button>
       </div>
     </header>
   );
 }
-export default AuthHeader;

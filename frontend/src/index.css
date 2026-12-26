@@ -36,25 +36,6 @@
   }
 }
 
-@keyframes auth-float-y {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-12px);
-  }
-}
-
-@keyframes auth-shimmer {
-  0% {
-    transform: translateX(-100%);
-  }
-  100% {
-    transform: translateX(100%);
-  }
-}
-
 .chat-wallpaper {
   background-color: #f5f6f8;
   background-image:
