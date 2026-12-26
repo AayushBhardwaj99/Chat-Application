@@ -58,7 +58,7 @@ export function WallpaperPicker() {
   return (
     <Modal.Root state={modal}>
       <Modal.Trigger>
-        <Button variant="ghost" size="sm" isIconOnly className="text-foreground">
+        <Button variant="ghost" size="sm" isIconOnly aria-label="Change backdrop" title="Change backdrop" className="text-foreground">
           <ImageIcon className="size-5" />
         </Button>
       </Modal.Trigger>

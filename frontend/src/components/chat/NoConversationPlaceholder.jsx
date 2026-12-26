@@ -1,22 +1,25 @@
-import { MessageCircleIcon } from "lucide-react";
+import { Plus } from "lucide-react";
+import { useAuthStore } from "../../store/useAuthStore";
+import conversationArt from "./glass-conversation-hero.webp";
 
-export function NoConversationPlaceholder() {
+export function NoConversationPlaceholder({ onStartChat }) {
+  const name = useAuthStore((state) => state.authUser?.fullName);
+  const firstName = name?.trim().split(/\s+/)[0];
+
   return (
-    <div className="flex min-h-48 flex-1 flex-col items-center justify-center gap-4 px-4 py-12 text-center sm:gap-5 sm:px-8 sm:py-16">
-      <div
-        className="flex size-22 items-center justify-center rounded-3xl bg-accent-soft"
-        aria-hidden
-      >
-        <MessageCircleIcon className="size-10 text-accent" strokeWidth={1.25} />
+    <section className="workspace-welcome">
+      <div className="welcome-content">
+        <img src={conversationArt} alt="" width="1672" height="941" draggable={false} />
+        <h1>
+          {firstName ? "Welcome back, " : "Welcome to "}
+          <em>{firstName || "Veyra"}.</em>
+        </h1>
+        <p>Pick up where you left off, or start something new.</p>
+        <button type="button" className="welcome-action" onClick={onStartChat}>
+          <Plus size={17} aria-hidden />
+          Start a new chat
+        </button>
       </div>
-      <div className="max-w-76 space-y-2">
-        <h2 className="text-[16px] font-semibold tracking-tight sm:text-[17px]">
-          Select a chat to start
-        </h2>
-        <p className="text-[13px] leading-relaxed text-muted">
-          Pick a conversation from the list on the left to read messages and reply.
-        </p>
-      </div>
-    </div>
+    </section>
   );
 }

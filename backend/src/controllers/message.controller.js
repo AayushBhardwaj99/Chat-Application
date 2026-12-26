@@ -23,21 +23,40 @@ export async function getConversationsForSidebar(req, res) {
     const conversations = await Message.aggregate([
       // 1. Keep only the messages I sent or received.
       { $match: { $or: [{ senderId: loggedInUserId }, { receiverId: loggedInUserId }] } },
-      // 2. Collapse them into one row per chat partner, noting our latest message time.
+      // Keep one bounded preview per partner, even when sent timestamps tie.
       {
         $group: {
           // The partner is the other person on the message (not me).
           _id: { $cond: [{ $eq: ["$senderId", loggedInUserId] }, "$receiverId", "$senderId"] },
-          lastMessageAt: { $max: "$createdAt" },
+          preview: {
+            $top: {
+              sortBy: { createdAt: -1, _id: -1 },
+              output: {
+                createdAt: "$createdAt",
+                text: {
+                  $substrCP: [
+                    {
+                      $switch: {
+                        branches: [
+                          { case: "$video", then: "Video" },
+                          { case: "$image", then: "Photo" },
+                        ],
+                        default: "$text",
+                      },
+                    },
+                    0,
+                    120,
+                  ],
+                },
+              },
+            },
+          },
         },
       },
-      // 3. Put the most recent conversation at the top.
-      { $sort: { lastMessageAt: -1 } },
-      // 4. Look up each partner's user profile (comes back as an array).
+      { $sort: { "preview.createdAt": -1 } },
       { $lookup: { from: "users", localField: "_id", foreignField: "_id", as: "user" } },
-      // 5. Pull that profile out of the array and make it the document.
-      { $replaceRoot: { newRoot: { $first: "$user" } } },
-      // 6. Hide the private clerkId field from the result.
+      { $unwind: "$user" },
+      { $replaceRoot: { newRoot: { $mergeObjects: ["$user", { preview: "$preview" }] } } },
       { $project: { clerkId: 0 } },
     ]);
 
