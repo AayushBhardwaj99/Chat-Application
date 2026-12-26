@@ -1,6 +1,11 @@
 /** HeroUI-style accent presets (Theme Builder palette). IDs match `data-theme-preset` in CSS. */
 export const HERO_UI_THEME_PRESETS = [
   {
+    id: "crimson",
+    label: "Crimson",
+    swatch: "linear-gradient(135deg, #ec617d, #bc173b 55%, #94112f)",
+  },
+  {
     id: "netflix",
     label: "Netflix",
     swatch:
@@ -68,4 +73,4 @@ export const HERO_UI_THEME_PRESETS = [
   },
 ];
 
-export const DEFAULT_THEME_PRESET_ID = "netflix";
+export const DEFAULT_THEME_PRESET_ID = "crimson";

@@ -60,8 +60,8 @@ function ChatSidebar() {
 
   return (
     <aside
-      className={`w-full shrink-0 flex-col overflow-hidden border-r border-border lg:w-72 ${
-        !isLargeScreen && activeConversationId ? "hidden lg:flex" : "flex"
+      className={`workspace-sidebar flex-col overflow-hidden ${
+        !isLargeScreen && activeConversationId ? "hidden" : "flex"
       }`}
     >
       <div className="shrink-0 border-b border-border px-2 pb-2 pt-2.5 sm:px-3 sm:pt-3">
@@ -84,7 +84,7 @@ function ChatSidebar() {
         selectedKey={sidebarTab}
         onSelectionChange={(key) => setSidebarTab(String(key))}
         variant="secondary"
-        className="flex flex-1 flex-col overflow-y-auto"
+        className="flex min-h-0 flex-1 flex-col overflow-hidden"
       >
         <div className="shrink-0 border-b border-border px-3 pb-2 pt-2">
           <SearchField

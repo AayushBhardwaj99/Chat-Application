@@ -6,9 +6,11 @@ import ChatSidebar from "../components/chat/ChatSidebar";
 import { ChatHeader } from "../components/chat/ChatHeader";
 import { MessageList } from "../components/chat/MessageList";
 import { ChatComposer } from "../components/chat/ChatComposer";
+import "@fontsource-variable/manrope";
+import "../styles/workspace.css";
 
 function ChatPage() {
-  const { frameStyle } = useWallpaper();
+  const { frameStyle, wallpaper } = useWallpaper();
 
   const getConversations = useChatStore((state) => state.getConversations);
   const getMessages = useChatStore((state) => state.getMessages);
@@ -34,13 +36,13 @@ function ChatPage() {
   }, [getMessages, activeConversationId, subscribeToMessages, unsubscribeFromMessages]);
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden p-2 sm:p-3 md:p-8" style={frameStyle}>
-      <div className="mx-auto flex w-full max-w-6xl flex-1 overflow-hidden rounded-2xl border border-border bg-background text-foreground">
+    <div className="veyra-workspace" data-backdrop={wallpaper.id} style={frameStyle}>
+      <div className="workspace-shell">
         <ChatSidebar />
 
         <div
-          className={`flex-1 flex-col overflow-hidden ${
-            !isLargeScreen && !activeConversationId ? "hidden lg:flex" : "flex"
+          className={`workspace-chat flex-col overflow-hidden ${
+            !isLargeScreen && !activeConversationId ? "hidden" : "flex"
           }`}
         >
           <ChatHeader />
