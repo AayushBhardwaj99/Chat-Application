@@ -8,7 +8,6 @@
   --v-border: #ffffff14;
   --v-accent: var(--accent);
   --v-on-accent: var(--accent-foreground);
-  --v-outgoing: linear-gradient(125deg, var(--v-accent), color-mix(in srgb, var(--v-accent), #16070d 30%));
   --v-radius-shell: 20px;
   --v-radius-control: 14px;
   --v-radius-bubble: 20px;
@@ -80,12 +79,11 @@
   border-inline-end: 1px solid var(--v-border);
 }
 
-.workspace-chat,
-.workspace-chat .chat-wallpaper {
+.workspace-chat {
   background-color: var(--v-chat);
 }
 
-.workspace-chat > :is(header, footer) {
+.workspace-chat > header {
   background: var(--v-shell);
 }
 
@@ -336,7 +334,6 @@
   .workspace-header { padding: 0 8px; gap: 6px; }
   .workspace-tools { gap: 3px; }
   .workspace-search input { font-size: 16px; }
-  .workspace-chat > footer { padding-bottom: max(.5rem, env(safe-area-inset-bottom)); }
 }
 
 @media (max-height: 480px) {

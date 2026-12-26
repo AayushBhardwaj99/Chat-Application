@@ -35,27 +35,3 @@
     }
   }
 }
-
-.chat-wallpaper {
-  background-color: #f5f6f8;
-  background-image:
-    radial-gradient(ellipse at center, transparent 45%, rgba(0, 0, 0, 0.04) 100%),
-    url("/wallpapers/veyra-doodle-light.svg");
-  background-repeat: no-repeat, repeat;
-  background-size: 100% 100%, 340px 340px;
-  background-position: center, 0 0;
-}
-
-.dark .chat-wallpaper,
-[data-theme="dark"] .chat-wallpaper {
-  background-color: #0b0c0e;
-  background-image:
-    radial-gradient(ellipse at center, transparent 40%, rgba(0, 0, 0, 0.28) 100%),
-    url("/wallpapers/veyra-doodle-dark.svg");
-}
-
-@media (min-width: 640px) {
-  .chat-wallpaper {
-    background-size: 100% 100%, 400px 400px;
-  }
-}

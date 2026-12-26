@@ -72,7 +72,7 @@ export const useChatStore = create(
       },
 
       sendMessage: async (messageData) => {
-        const { selectedUser } = get();
+        const { selectedUser, composerText } = get();
         if (!selectedUser) return false;
 
         try {
@@ -82,7 +82,9 @@ export const useChatStore = create(
               messages: state.messages.some((message) => message._id === res.data._id)
                 ? state.messages
                 : [...state.messages, res.data],
-              composerText: "",
+              composerText: messageData.text && state.composerText === composerText
+                ? ""
+                : state.composerText,
             }));
           }
           get().getConversations();

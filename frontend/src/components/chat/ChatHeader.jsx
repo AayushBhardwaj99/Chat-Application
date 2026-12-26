@@ -16,12 +16,13 @@ export function ChatHeader() {
   const soundLabel = isSoundEnabled ? "Mute sounds" : "Enable sounds";
 
   return (
-    <header className="workspace-header">
+    <header className={`workspace-header${peer ? " conversation-header" : ""}`}>
       {activeConversationId && !isLargeScreen && (
         <Button
           variant="ghost"
           size="sm"
           isIconOnly
+          className="conversation-back"
           aria-label="Back to chats"
           onPress={() => setActiveConversationId(null)}
         >
@@ -31,16 +32,14 @@ export function ChatHeader() {
       {peer ? (
         <>
           <AvatarWithOnlineIndicator isOnline={peer.isOnline}>
-            <Avatar className="size-9">
+            <Avatar className="conversation-avatar">
               <Avatar.Image alt="" src={peer.avatarUrl} />
               <Avatar.Fallback>{peer.initials}</Avatar.Fallback>
             </Avatar>
           </AvatarWithOnlineIndicator>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold">{peer.name}</p>
-            <p className="text-xs text-muted">
-              {peer.isOnline ? <span className="text-emerald-700 dark:text-emerald-400">Online</span> : "Offline"}
-            </p>
+            <p className="truncate text-[15px] leading-tight font-semibold">{peer.name}</p>
+            <p className="mt-0.5 text-xs leading-tight text-muted">{peer.isOnline ? "Online" : "Offline"}</p>
           </div>
         </>
       ) : (
