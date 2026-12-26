@@ -5,6 +5,7 @@ import { axiosInstance } from "../lib/axios";
 import toast from "react-hot-toast";
 
 let conversationRequest = 0;
+let historyRequest = 0;
 
 export const useChatStore = create(
   persist(
@@ -56,18 +57,20 @@ export const useChatStore = create(
 
       getMessages: async (userId) => {
         if (!userId) return;
+        const request = ++historyRequest;
+        const existing = new Set(get().messages.map((message) => message._id));
         set({ isMessagesLoading: true });
         try {
           const res = await axiosInstance.get(`/messages/${userId}`);
-          if (get().activeConversationId !== userId) return;
+          if (request !== historyRequest || get().activeConversationId !== userId) return;
           // A socket event or send can finish while history is still in flight.
           const loaded = new Set(res.data.map((message) => message._id));
-          const recent = get().messages.filter((message) => !loaded.has(message._id));
+          const recent = get().messages.filter((message) => !existing.has(message._id) && !loaded.has(message._id));
           set({ messages: [...res.data, ...recent] });
         } catch (error) {
           toast.error(error.response?.data?.message || "Failed to load messages");
         } finally {
-          set({ isMessagesLoading: false });
+          if (request === historyRequest) set({ isMessagesLoading: false });
         }
       },
 
@@ -95,6 +98,21 @@ export const useChatStore = create(
         }
       },
 
+      applyDeletion: ({ conversationId, messageIds }) => {
+        if (get().activeConversationId === conversationId) {
+          const removed = new Set(messageIds);
+          set((state) => ({ messages: state.messages.filter((message) => !removed.has(message._id)) }));
+          if (get().isMessagesLoading) get().getMessages(conversationId);
+        }
+        get().getConversations();
+      },
+
+      deleteMessages: async (messageIds, scope) => {
+        const { data } = await axiosInstance.post("/messages/delete", { messageIds, scope });
+        get().applyDeletion(data);
+        return data.messageIds.length;
+      },
+
       subscribeToMessages: (socket) => {
         if (!socket) return;
         function receiveMessage(newMessage) {
@@ -105,8 +123,19 @@ export const useChatStore = create(
           }
           get().getConversations();
         }
+        const { applyDeletion } = get();
+        function refresh() {
+          get().getConversations();
+          get().getMessages(get().activeConversationId);
+        }
+        socket.on("connect", refresh);
+        socket.on("messagesDeleted", applyDeletion);
         socket.on("newMessage", receiveMessage);
-        return () => socket.off("newMessage", receiveMessage);
+        return () => {
+          socket.off("connect", refresh);
+          socket.off("messagesDeleted", applyDeletion);
+          socket.off("newMessage", receiveMessage);
+        };
       },
 
       setSelectedUser: (selectedUser) => set({ selectedUser }),

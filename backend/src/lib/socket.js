@@ -1,10 +1,11 @@
 import express from "express";
 import http from "http";
 import { Server } from "socket.io";
+import { verifyToken } from "@clerk/backend";
+import User from "../models/user.model.js";
 
 const app = express();
 const server = http.createServer(app);
-
 const allowedOrigins = (process.env.FRONTEND_URL || "http://localhost:5173")
   .split(",")
   .map((origin) => origin.trim())
@@ -12,26 +13,31 @@ const allowedOrigins = (process.env.FRONTEND_URL || "http://localhost:5173")
 
 const io = new Server(server, { cors: { origin: allowedOrigins, credentials: true } });
 
-function getReceiverSocketId(userId) {
-  return userSocketMap[userId];
-}
+io.use(async (socket, next) => {
+  try {
+    const { sub, sid } = await verifyToken(socket.handshake.auth.token, {
+      secretKey: process.env.CLERK_SECRET_KEY,
+    });
+    if (!sub || !sid) return next(new Error("Unauthorized"));
+    const user = await User.findOne({ clerkId: sub }).select("_id");
+    if (!user) return next(new Error("Unauthorized"));
+    socket.data.userId = String(user._id);
+    next();
+  } catch {
+    next(new Error("Unauthorized"));
+  }
+});
 
-// online users map = { userId: socketId }
-const userSocketMap = {};
-
+const online = new Set();
 io.on("connection", (socket) => {
-  const userId = socket.handshake.query.userId;
-
-  if (userId) userSocketMap[userId] = socket.id;
-
-  // io.emit() sends event to everyone - broadcast
-  io.emit("getOnlineUsers", Object.keys(userSocketMap));
-
-  // socket.on is used to listen for events
+  const id = socket.data.userId;
+  socket.join(id);
+  online.add(id);
+  io.emit("getOnlineUsers", [...online]);
   socket.on("disconnect", () => {
-    if (userId) delete userSocketMap[userId];
-    io.emit("getOnlineUsers", Object.keys(userSocketMap));
+    if (!io.sockets.adapter.rooms.has(id)) online.delete(id);
+    io.emit("getOnlineUsers", [...online]);
   });
 });
 
-export { app, server, io, getReceiverSocketId };
+export { app, server, io };

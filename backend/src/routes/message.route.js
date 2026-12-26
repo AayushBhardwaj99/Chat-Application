@@ -1,5 +1,6 @@
 import express from "express";
 import {
+  deleteMessages,
   getConversationsForSidebar,
   getMessages,
   getUsersForSidebar,
@@ -15,6 +16,7 @@ router.use(protectRoute);
 router.get("/users", getUsersForSidebar);
 router.get("/conversations", getConversationsForSidebar);
 router.get("/:id", getMessages);
+router.post("/delete", deleteMessages);
 router.post("/send/:id", upload.single("media"), sendMessage);
 
 export default router;

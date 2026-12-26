@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { API_URL, axiosInstance } from "../lib/axios";
+import { API_URL, axiosInstance, sessionToken } from "../lib/axios";
 import { io } from "socket.io-client";
 
 export const useAuthStore = create((set, get) => ({
@@ -32,7 +32,10 @@ export const useAuthStore = create((set, get) => ({
   connectSocket: (user) => {
     if (!user || get().socket?.connected) return;
 
-    const socket = io(API_URL, { query: { userId: user._id } });
+    get().socket?.disconnect();
+    const socket = io(API_URL, {
+      auth: (done) => sessionToken().then((token) => done({ token })).catch(() => done({})),
+    });
 
     set({ socket });
 
@@ -43,7 +46,8 @@ export const useAuthStore = create((set, get) => ({
 
   disconnectSocket: () => {
     const socket = get().socket;
-    if (socket?.connected) socket.disconnect();
+    socket?.disconnect();
+    set({ socket: null });
     set({ socket: null });
   },
 }));
