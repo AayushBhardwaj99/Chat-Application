@@ -11,6 +11,7 @@ import { ChatComposer } from "../components/chat/ChatComposer";
 import "@fontsource-variable/manrope";
 import "@fontsource/instrument-serif/latin-400-italic.css";
 import "../styles/workspace.css";
+import "../styles/conversation.css";
 
 function ChatPage() {
   const { frameStyle, wallpaper } = useWallpaper();
@@ -54,7 +55,7 @@ function ChatPage() {
         >
           <ChatHeader />
           {activeConversationId ? (
-            <MessageList />
+            <MessageList key={activeConversationId} />
           ) : (
             <NoConversationPlaceholder onStartChat={startChat} />
           )}

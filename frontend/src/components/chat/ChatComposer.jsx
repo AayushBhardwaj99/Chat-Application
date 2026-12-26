@@ -1,6 +1,5 @@
-import { Button, TextArea } from "@heroui/react";
-import { ImageIcon, LoaderIcon, SendHorizontalIcon } from "lucide-react";
-import { useRef } from "react";
+import { ArrowUp, LoaderIcon, Paperclip } from "lucide-react";
+import { useRef, useState } from "react";
 import useKeyboardSound from "../../hooks/useKeyboardSound";
 import { useChatStore } from "../../store/useChatStore";
 import { useSelectedConversation } from "../../hooks/useSelectedConversation";
@@ -15,14 +14,23 @@ export function ChatComposer() {
   const { activeConversationId } = useSelectedConversation();
   const { playRandomKeyStrokeSound } = useKeyboardSound();
   const mediaInputRef = useRef(null);
+  const [isSending, setIsSending] = useState(false);
+  const canSend = !!composerText.trim() && !isSending;
 
   const playSoundIfEnabled = () => {
     if (isSoundEnabled) playRandomKeyStrokeSound();
   };
 
-  const handleSend = async () => {
-    const didSendMessage = await sendTextMessage(activeConversationId);
-    if (didSendMessage) playSoundIfEnabled();
+  const handleSend = async (event) => {
+    event.preventDefault();
+    if (!canSend) return;
+    setIsSending(true);
+    try {
+      const didSendMessage = await sendTextMessage(activeConversationId);
+      if (didSendMessage) playSoundIfEnabled();
+    } finally {
+      setIsSending(false);
+    }
   };
 
   const handleComposerTextChange = (event) => {
@@ -44,9 +52,9 @@ export function ChatComposer() {
   };
 
   return (
-    <footer className="shrink-0 border-t border-border px-1.5 pb-2 pt-2 sm:px-2">
+    <footer className="conversation-footer">
       {isSendingMedia ? (
-        <div className="mx-auto mb-2 flex max-w-full items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2 text-sm text-muted">
+        <div className="composer-upload" role="status">
           <LoaderIcon
             className="size-4 shrink-0 animate-spin text-accent"
             strokeWidth={2}
@@ -55,7 +63,7 @@ export function ChatComposer() {
           <span className="truncate">Uploading media...</span>
         </div>
       ) : null}
-      <div className="mx-auto flex w-full max-w-full items-end gap-1.5 px-0.5 sm:gap-2 sm:px-1">
+      <form className="conversation-composer" onSubmit={handleSend}>
         <input
           ref={mediaInputRef}
           type="file"
@@ -66,35 +74,39 @@ export function ChatComposer() {
           aria-hidden
           onChange={handleMediaPick}
         />
-        <Button
-          variant="ghost"
-          isIconOnly
-          isDisabled={isSendingMedia}
-          className="size-9 shrink-0 touch-manipulation self-end text-accent"
-          onPress={() => mediaInputRef.current?.click()}
+        <button
+          type="button"
+          disabled={isSendingMedia}
+          className="composer-attach"
+          aria-label="Attach a photo or video"
+          title="Attach a photo or video"
+          onClick={() => mediaInputRef.current?.click()}
         >
-          <ImageIcon className="size-5 sm:size-6" strokeWidth={2} />
-        </Button>
-        <TextArea
-          fullWidth
-          variant="secondary"
-          placeholder="Veyra"
+          <Paperclip size={19} aria-hidden />
+        </button>
+        <textarea
+          aria-label="Message"
+          placeholder="Write a message..."
           rows={1}
           value={composerText}
           onChange={handleComposerTextChange}
           onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.shiftKey) {
+            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
               event.preventDefault();
-              handleSend();
+              event.currentTarget.form?.requestSubmit();
             }
           }}
-          className="flex-1 rounded-full"
         />
-
-        <Button variant="primary" isIconOnly isDisabled={!composerText.trim()} onPress={handleSend}>
-          <SendHorizontalIcon className="size-5" />
-        </Button>
-      </div>
+        <button
+          type="submit"
+          className="composer-send"
+          aria-label={isSending ? "Sending message" : "Send message"}
+          title="Send message"
+          disabled={!canSend}
+        >
+          {isSending ? <LoaderIcon className="composer-spinner" size={18} aria-hidden /> : <ArrowUp size={19} aria-hidden />}
+        </button>
+      </form>
     </footer>
   );
 }

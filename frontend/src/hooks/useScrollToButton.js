@@ -1,24 +1,31 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 
-/**
- * Scrolls a container to the bottom when `threadKey` or `lastItemId` changes
- * (e.g. new message or switched conversation). Returns a ref for the scrollable element.
- */
-function useScrollToBottom(threadKey, lastItemId) {
+export default function useScrollToBottom(threadKey, lastItemId) {
   const scrollRef = useRef(null);
+  const contentRef = useRef(null);
+  const pinned = useRef(true);
 
-  useEffect(() => {
-    if (threadKey == null || threadKey === "") return;
-    const el = scrollRef.current;
-    if (!el) return;
-    const scrollToBottom = () => {
-      el.scrollTop = el.scrollHeight;
+  useLayoutEffect(() => {
+    const scroll = scrollRef.current;
+    const content = contentRef.current;
+    if (!scroll || !content) return;
+
+    scroll.scrollTop = scroll.scrollHeight;
+    pinned.current = true;
+    const updatePinned = () => {
+      pinned.current = scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop < 48;
     };
-    scrollToBottom();
-    requestAnimationFrame(scrollToBottom);
+    const observer = new ResizeObserver(() => {
+      if (pinned.current) scroll.scrollTop = scroll.scrollHeight;
+    });
+    observer.observe(content);
+    observer.observe(scroll);
+    scroll.addEventListener("scroll", updatePinned);
+    return () => {
+      observer.disconnect();
+      scroll.removeEventListener("scroll", updatePinned);
+    };
   }, [threadKey, lastItemId]);
 
-  return scrollRef;
+  return [scrollRef, contentRef];
 }
-
-export default useScrollToBottom;
