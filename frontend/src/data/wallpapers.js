@@ -5,6 +5,12 @@ export const WALLPAPER_SECTIONS = [
 
 export const WALLPAPERS = [
   {
+    id: "crimson-silk",
+    category: "abstract",
+    label: "Crimson Silk",
+    url: "/wallpapers/crimson-silk-backdrop.webp",
+  },
+  {
     id: "red-shadow",
     category: "desktop",
     label: "Red Shadow",

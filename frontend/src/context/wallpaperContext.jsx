@@ -8,7 +8,7 @@ function readStoredWallpaperId() {
   const wallpaperId = localStorage.getItem(STORAGE_KEY);
   if (wallpaperId) return wallpaperId;
 
-  return "red-shadow";
+  return getWallpaperById(null).id;
 }
 
 export function WallpaperProvider({ children }) {
