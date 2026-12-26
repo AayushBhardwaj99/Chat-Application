@@ -2,8 +2,9 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
 import { axiosInstance } from "../lib/axios";
-import { useAuthStore } from "./useAuthStore";
 import toast from "react-hot-toast";
+
+let conversationRequest = 0;
 
 export const useChatStore = create(
   persist(
@@ -41,14 +42,15 @@ export const useChatStore = create(
       },
 
       getConversations: async () => {
+        const request = ++conversationRequest;
         set({ isConversationsLoading: true });
         try {
           const res = await axiosInstance.get("/messages/conversations");
-          set({ conversations: res.data });
+          if (request === conversationRequest) set({ conversations: res.data });
         } catch (error) {
           console.log("Error in getConversations", error.message);
         } finally {
-          set({ isConversationsLoading: false });
+          if (request === conversationRequest) set({ isConversationsLoading: false });
         }
       },
 
@@ -57,7 +59,11 @@ export const useChatStore = create(
         set({ isMessagesLoading: true });
         try {
           const res = await axiosInstance.get(`/messages/${userId}`);
-          set({ messages: res.data });
+          if (get().activeConversationId !== userId) return;
+          // A socket event or send can finish while history is still in flight.
+          const loaded = new Set(res.data.map((message) => message._id));
+          const recent = get().messages.filter((message) => !loaded.has(message._id));
+          set({ messages: [...res.data, ...recent] });
         } catch (error) {
           toast.error(error.response?.data?.message || "Failed to load messages");
         } finally {
@@ -66,12 +72,19 @@ export const useChatStore = create(
       },
 
       sendMessage: async (messageData) => {
-        const { selectedUser, messages } = get();
+        const { selectedUser } = get();
         if (!selectedUser) return false;
 
         try {
           const res = await axiosInstance.post(`/messages/send/${selectedUser._id}`, messageData);
-          set({ messages: [...messages, res.data], composerText: "" });
+          if (get().activeConversationId === selectedUser._id) {
+            set((state) => ({
+              messages: state.messages.some((message) => message._id === res.data._id)
+                ? state.messages
+                : [...state.messages, res.data],
+              composerText: "",
+            }));
+          }
           get().getConversations();
           return true;
         } catch (error) {
@@ -80,26 +93,18 @@ export const useChatStore = create(
         }
       },
 
-      subscribeToMessages: (userId) => {
-        if (!userId) return;
-
-        const socket = useAuthStore.getState().socket;
+      subscribeToMessages: (socket) => {
         if (!socket) return;
-
-        socket.off("newMessage");
-        socket.on("newMessage", (newMessage) => {
-          // if im not the receiver don't do anything just return
-          if (String(newMessage.senderId) !== String(userId)) return;
-
-          set({ messages: [...get().messages, newMessage] });
-
+        function receiveMessage(newMessage) {
+          const { activeConversationId, messages } = get();
+          if (newMessage.senderId === activeConversationId &&
+              !messages.some((message) => message._id === newMessage._id)) {
+            set({ messages: [...messages, newMessage] });
+          }
           get().getConversations();
-        });
-      },
-
-      unsubscribeFromMessages: () => {
-        const socket = useAuthStore.getState().socket;
-        socket?.off("newMessage");
+        }
+        socket.on("newMessage", receiveMessage);
+        return () => socket.off("newMessage", receiveMessage);
       },
 
       setSelectedUser: (selectedUser) => set({ selectedUser }),
@@ -111,7 +116,7 @@ export const useChatStore = create(
             state.users.find((user) => user._id === activeConversationId) ||
             state.conversations.find((user) => user._id === activeConversationId) ||
             null,
-          messages: activeConversationId ? state.messages : [],
+          messages: activeConversationId === state.activeConversationId ? state.messages : [],
         }));
       },
 

@@ -1,25 +1,42 @@
 import { Avatar } from "@heroui/react";
+import { getInitials } from "../../hooks/useSelectedConversation";
+import { formatMessageTime } from "../../lib/utils";
 import { AvatarWithOnlineIndicator } from "./AvatarWithOnlineIndicator";
 
-export function ConversationRow({ user, selected, onSelect }) {
+function formatPreviewDate(value) {
+  const date = new Date(value);
+  if (date.toDateString() === new Date().toDateString()) return formatMessageTime(date);
+  return date.toLocaleDateString([], { month: "short", day: "numeric" });
+}
+
+export function ConversationRow({ user, isOnline, selected, onSelect, preview }) {
+  const initials = getInitials(user.fullName).slice(0, 2);
   return (
     <button
       type="button"
       onClick={onSelect}
-      className={`flex w-full items-center gap-3 border-b border-border px-3 py-2.5 text-left ${
-        selected ? "bg-accent-soft" : ""
-      }`}
+      className="workspace-contact"
+      aria-current={selected}
     >
-      <AvatarWithOnlineIndicator isOnline={user.isOnline ?? true}>
-        <Avatar className="size-12 shrink-0">
-          <Avatar.Image alt={user.name} src={user.avatarUrl} />
-          <Avatar.Fallback className="text-sm font-medium">{user.initials}</Avatar.Fallback>
+      <AvatarWithOnlineIndicator isOnline={isOnline}>
+        <Avatar className="contact-avatar size-10 shrink-0">
+          <Avatar.Image alt="" src={user.profilePic} />
+          <Avatar.Fallback className="text-sm font-semibold">{initials}</Avatar.Fallback>
         </Avatar>
       </AvatarWithOnlineIndicator>
-
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-[15px] font-semibold">{user.name}</p>
-      </div>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-2">
+          <span className="flex-1 truncate text-sm font-bold">{user.fullName}</span>
+          {preview?.createdAt && (
+            <time dateTime={preview.createdAt} className="text-[11px] text-muted">
+              {formatPreviewDate(preview.createdAt)}
+            </time>
+          )}
+        </span>
+        <span className="mt-0.5 block truncate text-[12.5px] text-muted">
+          {preview?.text || (isOnline ? "Online" : "Offline")}
+        </span>
+      </span>
     </button>
   );
 }

@@ -1,6 +1,5 @@
 import useScrollToBottom from "../../hooks/useScrollToButton";
 import { MessageBubble } from "./MessageBubble";
-import { NoConversationPlaceholder } from "./NoConversationPlaceholder";
 import { useSelectedConversation } from "../../hooks/useSelectedConversation";
 
 export function MessageList() {
@@ -28,7 +27,7 @@ export function MessageList() {
           ))}
         </div>
       ) : (
-        <NoConversationPlaceholder />
+        <p role="status" className="m-auto text-sm text-muted">Loading conversation…</p>
       )}
     </div>
   );
