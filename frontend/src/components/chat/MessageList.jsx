@@ -1,4 +1,6 @@
-import { Fragment, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { ChatHeader } from "./ChatHeader";
+import { DeleteDialog, SelectionToolbar } from "./MessageActions";
 import useScrollToBottom from "../../hooks/useScrollToButton";
 import { useSelectedConversation } from "../../hooks/useSelectedConversation";
 import { useChatStore } from "../../store/useChatStore";
@@ -17,6 +19,37 @@ export function MessageList() {
   const isLoading = useChatStore((state) => state.isMessagesLoading);
   const messages = activeConversation?.messages ?? [];
   const [scrollRef, contentRef] = useScrollToBottom(activeConversationId, messages.at(-1)?.id);
+  const [selection, setSelection] = useState(null);
+  const [pending, setPending] = useState(null);
+  const returnFocus = useRef(null);
+  const selected = messages.filter((message) => selection?.has(message.id));
+
+  const exitSelection = useCallback(() => {
+    setSelection(null);
+    requestAnimationFrame(() => {
+      const target = returnFocus.current;
+      (target?.isConnected ? target : scrollRef.current)?.focus({ preventScroll: true });
+    });
+  }, [scrollRef]);
+
+  useEffect(() => {
+    if (!selection || pending) return;
+    function onKey(event) {
+      if (event.key === "Escape") exitSelection();
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [selection, pending, exitSelection]);
+
+  function toggle(id, trigger) {
+    if (!selection) returnFocus.current = trigger;
+    setSelection((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
 
   const [{ today, yesterday }] = useState(() => {
     const date = new Date();
@@ -26,6 +59,16 @@ export function MessageList() {
   });
 
   return (
+    <>
+    {selection ? (
+      <SelectionToolbar
+        count={selected.length}
+        total={messages.length}
+        onClose={exitSelection}
+        onAll={() => setSelection(new Set(selected.length === messages.length ? [] : messages.map((item) => item.id)))}
+        onDelete={() => setPending(selected)}
+      />
+    ) : <ChatHeader />}
     <div className="conversation-surface">
       <div ref={scrollRef} className="conversation-scroll" aria-label="Messages" tabIndex={0}>
         <div ref={contentRef} className="conversation-messages">
@@ -49,12 +92,31 @@ export function MessageList() {
                     <span>{day === today ? "Today" : day === yesterday ? "Yesterday" : dayFormatter.format(message.sentAt)}</span>
                   </div>
                 )}
-                <MessageBubble message={message} joinsPrevious={joinsPrevious} joinsNext={joinsNext} />
+                <MessageBubble
+                  message={message}
+                  joinsPrevious={joinsPrevious}
+                  joinsNext={joinsNext}
+                  selecting={!!selection}
+                  selected={selection?.has(message.id)}
+                  onToggle={(trigger) => toggle(message.id, trigger)}
+                  onDelete={() => setPending([message])}
+                />
               </Fragment>
             );
           })}
         </div>
       </div>
     </div>
+    {pending && (
+      <DeleteDialog
+        messages={pending}
+        onCancel={() => setPending(null)}
+        onSuccess={() => {
+          setPending(null);
+          exitSelection();
+        }}
+      />
+    )}
+    </>
   );
 }

@@ -12,6 +12,7 @@ import "@fontsource-variable/manrope";
 import "@fontsource/instrument-serif/latin-400-italic.css";
 import "../styles/workspace.css";
 import "../styles/conversation.css";
+import "../styles/message-actions.css";
 
 function ChatPage() {
   const { frameStyle, wallpaper } = useWallpaper();
@@ -53,11 +54,13 @@ function ChatPage() {
             !isLargeScreen && !activeConversationId ? "hidden" : "flex"
           }`}
         >
-          <ChatHeader />
           {activeConversationId ? (
             <MessageList key={activeConversationId} />
           ) : (
-            <NoConversationPlaceholder onStartChat={startChat} />
+            <>
+              <ChatHeader />
+              <NoConversationPlaceholder onStartChat={startChat} />
+            </>
           )}
 
           {activeConversation ? <ChatComposer /> : null}

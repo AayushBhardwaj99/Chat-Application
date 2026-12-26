@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 
 const messageSchema = new mongoose.Schema(
   {
+    deletedFor: { type: [mongoose.Schema.Types.ObjectId], default: undefined, select: false },
     senderId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",

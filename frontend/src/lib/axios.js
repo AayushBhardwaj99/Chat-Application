@@ -19,13 +19,15 @@ export function setAuthTokenGetter(getter) {
   getAuthToken = getter;
 }
 
+export async function sessionToken() {
+  return getAuthToken?.();
+}
+
 axiosInstance.interceptors.request.use(async (config) => {
-  if (getAuthToken) {
-    const token = await getAuthToken();
-    if (token) {
-      config.headers = config.headers ?? {};
-      config.headers.Authorization = `Bearer ${token}`;
-    }
+  const token = await sessionToken();
+  if (token) {
+    config.headers = config.headers ?? {};
+    config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
 });
