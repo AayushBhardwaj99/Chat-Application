@@ -1,15 +1,16 @@
 import { WallpaperProvider } from "./context/wallpaperContext";
 import { ThemeProvider } from "./context/themeContext";
 import { Navigate, Route, Routes } from "react-router";
-import ChatPage from "./pages/ChatPage";
-import AuthPage from "./pages/AuthPage";
 import { useAuth } from "@clerk/react";
 import PageLoader from "./components/PageLoader";
 import { setAuthTokenGetter } from "./lib/axios";
 import { useAuthStore } from "./store/useAuthStore";
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 
 import { Toaster } from "react-hot-toast";
+
+const ChatPage = lazy(() => import("./pages/ChatPage"));
+const AuthPage = lazy(() => import("./pages/AuthPage"));
 
 function App() {
   const { isSignedIn, isLoaded, getToken } = useAuth();
@@ -21,6 +22,20 @@ function App() {
   const clearAuth = useAuthStore((state) => state.clearAuth);
   const checkAuth = useAuthStore((state) => state.checkAuth);
   const isCheckingAuth = useAuthStore((state) => state.isCheckingAuth);
+  const [clerkTimedOut, setClerkTimedOut] = useState(false);
+
+  useEffect(() => {
+    if (isLoaded) {
+      setClerkTimedOut(false);
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      setClerkTimedOut(true);
+    }, 10000);
+
+    return () => clearTimeout(timer);
+  }, [isLoaded]);
 
   useEffect(() => {
     if (!isLoaded) return;
@@ -31,18 +46,38 @@ function App() {
     else clearAuth();
   }, [checkAuth, clearAuth, getToken, isLoaded, isSignedIn]);
 
+  if (!isLoaded && clerkTimedOut) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4 p-6 text-center bg-background text-foreground">
+        <p className="text-base font-medium">Unable to load authentication service.</p>
+        <p className="text-sm opacity-75 max-w-md">
+          Please check your network connection or disable any strict script/cookie blockers for this site.
+        </p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium cursor-pointer"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
+
   if (!isLoaded || (isSignedIn && isCheckingAuth)) return <PageLoader />;
 
   return (
     <ThemeProvider>
       <WallpaperProvider>
-        <Routes>
-          <Route path="/" element={isSignedIn ? <ChatPage /> : <Navigate to={"/auth"} replace />} />
-          <Route
-            path="/auth"
-            element={!isSignedIn ? <AuthPage /> : <Navigate to={"/"} replace />}
-          />
-        </Routes>
+        <Suspense fallback={<PageLoader />}>
+          <Routes>
+            <Route path="/" element={isSignedIn ? <ChatPage /> : <Navigate to={"/auth"} replace />} />
+            <Route
+              path="/auth"
+              element={!isSignedIn ? <AuthPage /> : <Navigate to={"/"} replace />}
+            />
+          </Routes>
+        </Suspense>
         <Toaster />
       </WallpaperProvider>
     </ThemeProvider>
