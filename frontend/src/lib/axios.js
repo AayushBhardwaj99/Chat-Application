@@ -10,6 +10,7 @@ export const API_URL =
 export const axiosInstance = axios.create({
   baseURL: `${API_URL}/api`,
   withCredentials: true,
+  timeout: 15000,
 });
 
 let getAuthToken = null;
