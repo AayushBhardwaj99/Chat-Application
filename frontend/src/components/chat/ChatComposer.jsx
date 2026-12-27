@@ -91,7 +91,8 @@ export function ChatComposer() {
           value={composerText}
           onChange={handleComposerTextChange}
           onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing
+                && !window.matchMedia("(width < 1024px) and (pointer: coarse)").matches) {
               event.preventDefault();
               event.currentTarget.form?.requestSubmit();
             }

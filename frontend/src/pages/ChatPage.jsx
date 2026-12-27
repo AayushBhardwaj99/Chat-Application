@@ -14,6 +14,8 @@ import "../styles/workspace.css";
 import "../styles/conversation.css";
 import "../styles/message-actions.css";
 import "../styles/workspace-light.css";
+import "../styles/workspace-responsive.css";
+import { useWorkspaceViewport } from "../hooks/useWorkspaceViewport";
 
 function WorkspaceBackdrop() {
   const { frameStyle, wallpaper } = useWallpaper();
@@ -52,6 +54,8 @@ function WorkspaceBackdrop() {
 }
 
 function ChatPage() {
+  useWorkspaceViewport();
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const { wallpaper, chatWallpaper } = useWallpaper();
 
   const getConversations = useChatStore((state) => state.getConversations);
@@ -62,12 +66,15 @@ function ChatPage() {
 
   const { activeConversation, activeConversationId, isLargeScreen } = useSelectedConversation();
   const searchRef = useRef(null);
+  const toggleSidebar = () => setSidebarCollapsed((collapsed) => !collapsed);
 
   function startChat() {
+    setSidebarCollapsed(false);
     const chat = useChatStore.getState();
     chat.setSidebarTab("users");
     chat.setSearchQuery("");
-    searchRef.current?.focus();
+    if (sidebarCollapsed) requestAnimationFrame(() => searchRef.current?.focus());
+    else searchRef.current?.focus();
   }
 
   useEffect(() => {
@@ -84,7 +91,7 @@ function ChatPage() {
   return (
     <div className="veyra-workspace" data-backdrop={wallpaper.id} data-chat-wallpaper={chatWallpaper}>
       <WorkspaceBackdrop />
-      <div className="workspace-shell">
+      <div className="workspace-shell" data-sidebar-collapsed={sidebarCollapsed}>
         <ChatSidebar searchRef={searchRef} onStartChat={startChat} />
 
         <div
@@ -93,10 +100,10 @@ function ChatPage() {
           }`}
         >
           {activeConversationId ? (
-            <MessageList key={activeConversationId} />
+            <MessageList key={activeConversationId} sidebarCollapsed={sidebarCollapsed} onToggleSidebar={toggleSidebar} />
           ) : (
             <>
-              <ChatHeader />
+              <ChatHeader sidebarCollapsed={sidebarCollapsed} onToggleSidebar={toggleSidebar} />
               <NoConversationPlaceholder onStartChat={startChat} />
             </>
           )}

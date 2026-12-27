@@ -14,7 +14,7 @@ function sharesGroup(message, neighbor) {
     (!message.sentAt || Math.abs(neighbor.sentAt - message.sentAt) <= 5 * 60_000);
 }
 
-export function MessageList() {
+export function MessageList({ sidebarCollapsed, onToggleSidebar }) {
   const { activeConversation, activeConversationId } = useSelectedConversation();
   const isLoading = useChatStore((state) => state.isMessagesLoading);
   const messages = activeConversation?.messages ?? [];
@@ -68,7 +68,7 @@ export function MessageList() {
         onAll={() => setSelection(new Set(selected.length === messages.length ? [] : messages.map((item) => item.id)))}
         onDelete={() => setPending(selected)}
       />
-    ) : <ChatHeader />}
+    ) : <ChatHeader sidebarCollapsed={sidebarCollapsed} onToggleSidebar={onToggleSidebar} />}
     <div className="conversation-surface">
       <div ref={scrollRef} className="conversation-scroll" aria-label="Messages" tabIndex={0}>
         <div ref={contentRef} className="conversation-messages">

@@ -1,0 +1,110 @@
+.veyra-workspace .tablet-sidebar-toggle { display: none; }
+
+@media (width < 1024px) {
+  .veyra-workspace {
+    position: fixed;
+    inset: var(--workspace-viewport-top, 0px) 0 auto;
+    height: var(--workspace-viewport-height, 100dvh);
+  }
+
+  .workspace-shell { grid-template-rows: minmax(0, 1fr); }
+  .conversation-footer { position: relative; }
+  .conversation-composer textarea {
+    font-size: 16px;
+    max-height: min(128px, calc(var(--workspace-viewport-height, 100dvh) * .24));
+  }
+  .conversation-scroll { overflow-anchor: none; }
+  .composer-attach,
+  .composer-send { width: 44px; height: 44px; }
+  .conversation-header .workspace-tools button { width: 44px; height: 44px; }
+}
+
+@media (768px <= width < 1024px) {
+  .workspace-shell {
+    width: calc(100% - 32px);
+    height: calc(100% - 32px);
+    --v-sidebar-width: clamp(220px, 29vw, 276px);
+  }
+
+  .workspace-shell[data-sidebar-collapsed="true"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .workspace-shell[data-sidebar-collapsed="true"] .workspace-sidebar { display: none; }
+  .veyra-workspace .tablet-sidebar-toggle { display: inline-flex; min-width: 44px; height: 44px; }
+  .conversation-messages { padding-inline: 20px; }
+  .message-bubble { max-width: min(73%, 36rem); }
+}
+
+@media (width < 768px) {
+  .workspace-shell {
+    grid-template-columns: minmax(0, 1fr);
+    height: 100%;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .workspace-brand,
+  .workspace-header { --v-header-height: 58px; }
+  .workspace-brand button,
+  .workspace-profile button,
+  .conversation-header .conversation-back { width: 44px; height: 44px; flex-shrink: 0; }
+  .workspace-search { flex-basis: 46px; margin-block: 4px 8px; }
+  .workspace-search button { width: 44px; height: 44px; margin-inline-end: -8px; }
+  .workspace-switch { flex-basis: 52px; }
+  .workspace-contacts { min-height: 0; }
+  .workspace-contact { min-height: 64px; }
+  .workspace-profile { padding-block: 8px max(8px, env(safe-area-inset-bottom)); }
+  .workspace-header { padding-inline: 8px; gap: 4px; }
+  .workspace-chat > .conversation-header { gap: 4px; }
+  .workspace-tools { gap: 2px; flex-shrink: 0; }
+  .conversation-header .conversation-avatar { width: 36px; height: 36px; }
+  .conversation-messages { padding: 14px 12px 16px; }
+
+  .message-row { gap: 2px; }
+  .message-options, .message-check {
+    flex-basis: 44px;
+    min-height: 44px;
+  }
+  .message-check { margin-inline: 0; }
+  .message-row .message-bubble { max-width: min(85%, calc(100% - 46px)); }
+  .message-image img, .conversation-video { max-height: min(300px, 40dvh); }
+  .selection-toolbar button,
+  .message-menu button,
+  .delete-buttons button,
+  .delete-dialog label { min-height: 44px; }
+  .selection-toolbar button { gap: 4px; padding-inline: 5px; }
+  .selection-toolbar strong { min-width: 0; }
+  .delete-dialog { max-height: calc(var(--workspace-viewport-height, 100dvh) - 24px); }
+  .conversation-footer { padding: 4px 8px max(8px, env(safe-area-inset-bottom)); }
+  .conversation-composer { padding: 4px; gap: 4px; min-height: 54px; }
+  .conversation-composer textarea { min-height: 44px; padding-block: 12px; }
+
+  .studio-overlay .studio-container {
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0;
+  }
+  .studio-container .appearance-studio {
+    width: min(100%, 520px);
+    max-height: calc(var(--workspace-viewport-height, 100dvh) - max(12px, env(safe-area-inset-top)));
+    margin-block: auto 0;
+    border-radius: 24px 24px 0 0;
+  }
+  .appearance-studio .studio-header { padding: 16px 16px 12px; }
+  .appearance-studio .studio-body { min-height: 0; padding-inline: 16px; }
+  .appearance-studio .studio-footer { padding: 8px 16px max(8px, env(safe-area-inset-bottom)); }
+  .appearance-studio :is(.studio-segments button, .studio-swatches button, .studio-footer button) { min-height: 44px; }
+  .appearance-studio .modal__close-trigger { min-width: 44px; min-height: 44px; }
+  .studio-effects label { min-height: 44px; }
+  .studio-effects label + label { margin-top: 0; }
+  .studio-effects input { height: 44px; }
+}
+
+@media (390px <= width < 768px) {
+  .studio-gallery .studio-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .studio-caption { padding-inline: 6px; }
+}

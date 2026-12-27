@@ -1,12 +1,12 @@
 import { Avatar, Button } from "@heroui/react";
-import { ChevronLeft, Volume2, VolumeX, X } from "lucide-react";
+import { ChevronLeft, PanelLeft, Volume2, VolumeX, X } from "lucide-react";
 import { AvatarWithOnlineIndicator } from "./AvatarWithOnlineIndicator";
 import { ThemePresetPicker } from "../ThemePresetPicker";
 import { ThemeToggle } from "../ThemeToggle";
 import { useChatStore } from "../../store/useChatStore";
 import { useSelectedConversation } from "../../hooks/useSelectedConversation";
 
-export function ChatHeader() {
+export function ChatHeader({ sidebarCollapsed, onToggleSidebar }) {
   const isSoundEnabled = useChatStore((state) => state.isSoundEnabled);
   const setActiveConversationId = useChatStore((state) => state.setActiveConversationId);
   const setSoundEnabled = useChatStore((state) => state.setSoundEnabled);
@@ -16,6 +16,17 @@ export function ChatHeader() {
 
   return (
     <header className={`workspace-header${peer ? " conversation-header" : ""}`}>
+      <Button
+        variant="ghost"
+        size="sm"
+        isIconOnly
+        className="tablet-sidebar-toggle"
+        aria-label={sidebarCollapsed ? "Show conversation list" : "Hide conversation list"}
+        aria-expanded={!sidebarCollapsed}
+        onPress={onToggleSidebar}
+      >
+        <PanelLeft aria-hidden />
+      </Button>
       {activeConversationId && !isLargeScreen && (
         <Button
           variant="ghost"
