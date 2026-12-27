@@ -4,7 +4,7 @@
   <p><strong>Good conversations. Great connections.</strong></p>
   <p>A real-time messenger for one-to-one conversations, photo and video sharing, and a workspace you can make your own.</p>
   <p><a href="https://veyra-xi-dun.vercel.app"><strong>Open Veyra ↗</strong></a> · <a href="#inside-the-app">Features</a> · <a href="#run-locally">Local setup</a> · <a href="SECURITY-REVIEW.md">Security review</a></p>
-  <img src="frontend/src/components/chat/glass-conversation-hero.webp" width="720" alt="Veyra’s ruby and champagne glass conversation bubbles" />
+  <img src="docs/images/veyra-sign-in.png" width="960" alt="Veyra sign-in page with crimson glass chat bubbles and the Enter Veyra button" />
 </div>
 
 ## Inside the app
