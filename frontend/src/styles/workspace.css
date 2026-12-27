@@ -28,18 +28,6 @@
   color: var(--v-text);
 }
 
-[data-theme="light"] .veyra-workspace {
-  --v-shell: #fcfaf8;
-  --v-sidebar: #f5f1ef;
-  --v-chat: #faf8f6;
-  --v-elevated: #fff;
-  --v-text: #241c20;
-  --v-muted: #645a61;
-  --v-border: #241c201c;
-  --v-highlight: color-mix(in srgb, var(--v-accent), #29151f 35%);
-  --v-shadow: 0 24px 75px #42203730, 0 4px 16px #42203714;
-}
-
 [data-theme="light"] .veyra-workspace[data-backdrop="crimson-silk"] .workspace-backdrop {
   background-color: #eddbd6;
   background-blend-mode: screen;

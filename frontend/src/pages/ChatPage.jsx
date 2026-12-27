@@ -13,6 +13,7 @@ import "@fontsource/instrument-serif/latin-400-italic.css";
 import "../styles/workspace.css";
 import "../styles/conversation.css";
 import "../styles/message-actions.css";
+import "../styles/workspace-light.css";
 
 function WorkspaceBackdrop() {
   const { frameStyle, wallpaper } = useWallpaper();

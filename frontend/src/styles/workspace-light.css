@@ -1,0 +1,142 @@
+/* The Studio is portaled outside the workspace by HeroUI. */
+[data-theme="light"] :is(.veyra-workspace, .appearance-studio) {
+  --v-chat: #f7f4f0;
+  --v-shell: #fffefc;
+  --v-sidebar: #f2efeb;
+  --v-elevated: #f5f1ed;
+  --v-incoming: #f0ece8;
+  --v-text: #242124;
+  --v-secondary: #827b78;
+  --v-border: #e9e3de;
+  --v-track: #eae5df;
+  /* Retain the selected hue and cap lightness for white labels and timestamps. */
+  --v-accent: oklch(from var(--accent) min(l, .51) c h);
+  --v-on-accent: white;
+  --v-highlight: color-mix(in srgb, var(--v-accent) 84%, var(--v-text));
+  --v-muted: color-mix(in srgb, var(--v-secondary) 69%, var(--v-text));
+  --v-tint: color-mix(in srgb, var(--v-accent) 9%, var(--v-shell));
+  --v-edge: color-mix(in srgb, var(--v-accent) 24%, var(--v-border));
+  --v-ring: 0 0 0 3px color-mix(in srgb, var(--v-accent) 11%, transparent);
+  --v-lift: 0 1px 2px #482c1910, 0 4px 12px #482c1908;
+  --v-shadow: 0 24px 64px -16px #361e1a40, 0 6px 16px -4px #361e1a1c;
+  --focus: var(--v-accent);
+  color-scheme: light;
+}
+
+[data-theme="light"] .veyra-workspace {
+  background-color: var(--v-chat);
+
+  & .workspace-shell { border-color: var(--v-border); }
+  & .workspace-sidebar { background: var(--v-sidebar); }
+  & .workspace-search {
+    background: var(--v-shell);
+    box-shadow: var(--v-lift);
+    transition: border-color var(--v-motion), box-shadow var(--v-motion);
+  }
+  & .workspace-switch { background: var(--v-track); }
+  & .workspace-switch button[aria-pressed="true"] {
+    color: var(--v-highlight);
+    background: var(--v-shell);
+    box-shadow: inset 0 0 0 1px var(--v-edge), var(--v-lift);
+  }
+  & .workspace-contact:hover { background: #fffefcb3; }
+  & .workspace-contact[aria-current="true"] {
+    background: var(--v-tint);
+    box-shadow: inset 0 0 0 1px var(--v-edge);
+  }
+  & :is(.workspace-contact .contact-avatar, .conversation-avatar) {
+    background: color-mix(in srgb, var(--v-accent) 12%, var(--v-shell));
+    color: var(--v-highlight);
+    box-shadow: 0 0 0 2px var(--v-shell), var(--v-lift);
+    font-weight: 650;
+  }
+  & .avatar__fallback {
+    background: transparent;
+    color: inherit;
+    font-weight: inherit;
+  }
+  & .workspace-chat > .workspace-header {
+    background: var(--v-shell);
+    border-color: var(--v-border);
+  }
+  & .workspace-tools button {
+    background: var(--v-elevated);
+    color: var(--v-muted);
+  }
+  & .workspace-tools button:hover,
+  & .composer-attach:enabled:hover {
+    color: var(--v-highlight);
+    background: var(--v-tint);
+  }
+  & .workspace-welcome {
+    background: radial-gradient(ellipse 42% 38% at 50% 43%, var(--v-tint), transparent);
+  }
+  & .welcome-action {
+    background: var(--v-accent);
+    box-shadow: 0 4px 12px -4px var(--v-edge);
+  }
+  & .welcome-action:hover { filter: brightness(.94); }
+
+  & .workspace-chat {
+    --thread-base: var(--v-shell);
+    --thread-edge: var(--v-chat);
+    --incoming: var(--v-incoming);
+    --incoming-end: var(--v-incoming);
+    --outgoing-start: var(--v-accent);
+    --outgoing-end: color-mix(in srgb, var(--v-accent) 92%, var(--v-text));
+    --outgoing-text: var(--v-on-accent);
+    --outgoing-time: var(--v-on-accent);
+    --composer-surface: var(--v-shell);
+  }
+  & .message-row .message-bubble {
+    box-shadow: var(--v-lift);
+    border-color: color-mix(in srgb, var(--v-text) 7%, transparent);
+  }
+  & .message-row .message-bubble:hover { filter: brightness(.98); }
+  & .message-row .message-bubble-media {
+    background: var(--v-shell);
+    border-color: var(--v-border);
+  }
+  & .conversation-composer {
+    border-color: var(--v-border);
+    box-shadow: 0 2px 4px #50332008, 0 8px 24px -8px #50332020;
+  }
+  & .conversation-composer:focus-within,
+  & .workspace-search:focus-within {
+    border-color: var(--v-accent);
+    box-shadow: var(--v-ring), var(--v-lift);
+  }
+  & .composer-send:enabled { box-shadow: var(--v-lift); }
+  & .composer-send:disabled { background: var(--v-track); }
+  & :is(.message-menu, .delete-dialog) {
+    background: var(--v-shell);
+    box-shadow: var(--v-shadow);
+  }
+  & .delete-dialog::backdrop { background: #37291f47; }
+  & .delete-dialog input { accent-color: var(--v-accent); }
+  & .delete-dialog label:has(:checked) { background: var(--v-tint); }
+}
+
+[data-theme="light"] .studio-overlay { background: #39292029; }
+[data-theme="light"] .studio-container .appearance-studio {
+  --panel: var(--v-shell);
+  --ink: var(--v-text);
+  --quiet: var(--v-muted);
+  --line: var(--v-border);
+  --track: var(--v-sidebar);
+  --mark: var(--v-accent);
+  background: color-mix(in srgb, var(--panel) 96%, transparent);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--v-shadow);
+
+  & .studio-segments button[aria-pressed="true"] {
+    color: var(--v-highlight);
+    background: var(--v-tint);
+    box-shadow: inset 0 0 0 1px var(--v-edge);
+  }
+  & .studio-effects input { accent-color: var(--v-accent); }
+  & .studio-footer button:last-child {
+    color: var(--v-on-accent);
+    background: var(--v-accent);
+  }
+}

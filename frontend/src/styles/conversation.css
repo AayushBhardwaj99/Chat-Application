@@ -32,14 +32,6 @@
               --outgoing-end var(--v-motion) var(--v-ease);
 }
 
-[data-theme="light"] .workspace-chat {
-  --thread-base: #faf7f6;
-  --thread-edge: #f0eaed;
-  --incoming: #fffdfb;
-  --incoming-end: #f3edf0;
-  --composer-surface: #fffbf9f5;
-}
-
 [data-theme-preset="crimson"] .workspace-chat {
   --outgoing-start: #d82448;
   --outgoing-end: #a80d30;
