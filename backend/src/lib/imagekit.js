@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import ImageKit, { toFile } from "@imagekit/nodejs";
 
 const imagekit = new ImageKit({ privateKey: process.env.IMAGEKIT_PRIVATE_KEY });
@@ -6,28 +7,39 @@ function hasImageKitConfig() {
   return Boolean(process.env.IMAGEKIT_PRIVATE_KEY);
 }
 
-// originalName= "My Photo (1).png"
-// result: "chat-1749300000000-My_Photo__1_.png"
-// this helper makes a safe, unique filename for uploaded files.
-function createFileName(originalName = "upload") {
-  const safeName = originalName.replace(/[^a-zA-Z0-9._-]/g, "_");
-  return `chat-${Date.now()}-${safeName}`;
+function presentMedia(message) {
+  const result = { ...message };
+  for (const field of ["image", "video"]) {
+    if (!result[field] || !hasImageKitConfig()) continue;
+    const src = result[field];
+    const parsed = new URL(src);
+    const endpoint = process.env.IMAGEKIT_URL_ENDPOINT || (parsed.hostname === "ik.imagekit.io"
+      ? parsed.origin + "/" + parsed.pathname.split("/")[1]
+      : parsed.origin);
+    const sign = (url, transform) => imagekit.helper.buildSrc({
+      src: url, urlEndpoint: endpoint, signed: true, expiresIn: 3600, transformation: [{ raw: transform }],
+    });
+    result[field] = sign(src, field === "video" ? "q-80,w-640" : "q-auto,w-640,f-auto");
+    if (field === "video") result.poster = sign(src.split("?")[0] + "/ik-thumbnail.jpg", "q-80,w-640");
+  }
+  return result;
 }
 
 /**
  * Upload image or video to ImageKit
  * @see https://imagekit.io/docs/api-reference/upload-file/upload-file
  */
-async function uploadChatMedia(file) {
-  const fileName = createFileName(file.originalname);
+async function uploadChatMedia(file, extension) {
+  const fileName = randomUUID() + "." + extension;
 
   const result = await imagekit.files.upload({
     file: await toFile(file.buffer, fileName, { type: file.mimetype }),
     fileName,
+    isPrivateFile: true,
     folder: "/chat",
   });
 
   return result.url;
 }
 
-export { uploadChatMedia, hasImageKitConfig };
+export { presentMedia, uploadChatMedia, hasImageKitConfig };

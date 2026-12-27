@@ -13,7 +13,7 @@ export async function connectDb() {
 
   } catch (error) {
 
-    console.error("MongoDb connection error:", error.message);
+    console.error(JSON.stringify({ event: "MongoDb connection error" }));
 
     process.exit(1);
   }

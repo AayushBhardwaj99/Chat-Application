@@ -61,7 +61,7 @@ export function MessageBubble({ message, joinsPrevious, joinsNext, selecting, se
             {overlayTime && time}
           </div>
         )}
-        {message.videoUrl && <MessageVideo src={message.videoUrl} />}
+        {message.videoUrl && <MessageVideo poster={message.poster} src={message.videoUrl} />}
         {message.text && <p className="message-text">{message.text}</p>}
         {!overlayTime && time}
       </div>

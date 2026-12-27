@@ -38,7 +38,7 @@ export async function protectRoute(req, res, next) {
 
     next();
   } catch (error) {
-    console.error("Error in protectRoute middleware:", error.message);
+    console.error(JSON.stringify({ event: "Error in protectRoute middleware" }));
     res.status(500).json({ message: "Internal server error" });
   }
 }

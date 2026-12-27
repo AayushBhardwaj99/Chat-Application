@@ -15,9 +15,9 @@ function buildPosterUrl(url) {
 }
 
 /** ImageKit-optimized chat video with an auto-generated poster frame. */
-export function MessageVideo({ src }) {
+export function MessageVideo({ src, poster }) {
   const optimizedSrc = withTransform(src, VIDEO_TRANSFORM);
-  const posterSrc = buildPosterUrl(src);
+  const posterSrc = poster || buildPosterUrl(src);
 
   return (
     <video

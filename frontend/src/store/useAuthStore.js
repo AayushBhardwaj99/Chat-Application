@@ -16,8 +16,8 @@ export const useAuthStore = create((set, get) => ({
       set({ authUser: res.data });
 
       await get().connectSocket(res.data);
-    } catch (error) {
-      console.error("Error in checkAuth:", error);
+    } catch {
+      get().disconnectSocket();
       set({ authUser: null });
     } finally {
       set({ isCheckingAuth: false });

@@ -27,7 +27,13 @@ const publicDir = path.join(process.cwd(), "public");
 // it's important that you don't parse the webhook event data, it should be in the raw format
 app.use("/api/webhooks/clerk", express.raw({ type: "application/json" }), clerkWebhook);
 
-app.use(express.json());
+app.disable("x-powered-by");
+app.use((req, res, next) => {
+  res.set({ "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Content-Security-Policy": "frame-ancestors 'none'" });
+  if (req.path.startsWith("/api/")) res.set("Cache-Control", "no-store");
+  next();
+});
+app.use(express.json({ limit: "96kb" }));
 app.use(cors({ origin: FRONTEND_ORIGINS, credentials: true }));
 app.use(clerkMiddleware());
 
@@ -47,6 +53,12 @@ if (fs.existsSync(publicDir)) {
     res.sendFile(path.join(publicDir, "index.html"), (err) => next(err));
   });
 }
+
+app.use((error, req, res, next) => {
+  if (res.headersSent) return next(error);
+  const status = error.code === "LIMIT_FILE_SIZE" ? 413 : error.name === "MulterError" ? 400 : error.status || 500;
+  res.status(status).json({ message: status >= 500 ? "Internal server error" : "Invalid request" });
+});
 
 server.listen(PORT, () => {
   connectDb();

@@ -1,6 +1,7 @@
+import { validContent, mediaFormat } from "../lib/security.js";
 import User from "../models/user.model.js";
 import Message from "../models/message.model.js";
-import { hasImageKitConfig, uploadChatMedia } from "../lib/imagekit.js";
+import { hasImageKitConfig, uploadChatMedia, presentMedia } from "../lib/imagekit.js";
 import { io } from "../lib/socket.js";
 import mongoose from "mongoose";
 
@@ -12,7 +13,7 @@ export async function getUsersForSidebar(req, res) {
 
     res.status(200).json(filteredUsers);
   } catch (error) {
-    console.error("Error in getUsersForSidebar:", error.message);
+    console.error(JSON.stringify({ event: "Error in getUsersForSidebar" }));
     res.status(500).json({ message: "Internal server error" });
   }
 }
@@ -58,12 +59,12 @@ export async function getConversationsForSidebar(req, res) {
       { $lookup: { from: "users", localField: "_id", foreignField: "_id", as: "user" } },
       { $unwind: "$user" },
       { $replaceRoot: { newRoot: { $mergeObjects: ["$user", { preview: "$preview" }] } } },
-      { $project: { clerkId: 0 } },
+      { $project: { fullName: 1, email: 1, profilePic: 1, preview: 1 } },
     ]);
 
     res.status(200).json(conversations);
   } catch (error) {
-    console.error("Error in getConversationsForSidebar:", error.message);
+    console.error(JSON.stringify({ event: "Error in getConversationsForSidebar" }));
     res.status(500).json({ message: "Internal server error" });
   }
 }
@@ -81,18 +82,21 @@ export async function getMessages(req, res) {
       ],
     }).select("senderId receiverId text image video createdAt").sort({ createdAt: 1, _id: 1 }).lean();
 
-    res.status(200).json(messages);
+    res.status(200).json(messages.map(presentMedia));
   } catch (error) {
-    console.error("Error in getMessages:", error.message);
+    console.error(JSON.stringify({ event: "Error in getMessages" }));
     res.status(500).json({ message: "Internal server error" });
   }
 }
 
 export async function sendMessage(req, res) {
   try {
-    const { text } = req.body;
+    const { text } = req.body ?? {};
+    if (!validContent(text, req.file)) return res.status(400).json({ message: "Provide an attachment or up to 10,000 characters." });
     const { id: receiverId } = req.params;
     const senderId = req.user._id;
+
+    if (!await User.exists({ _id: receiverId })) return res.status(404).json({ message: "Recipient unavailable." });
 
     let imageUrl;
     let videoUrl;
@@ -102,7 +106,9 @@ export async function sendMessage(req, res) {
         return res.status(500).json({ message: "Media upload is not configured" });
       }
 
-      const url = await uploadChatMedia(req.file);
+      const extension = await mediaFormat(req.file);
+      if (!extension) return res.status(415).json({ message: "Unsupported or invalid attachment." });
+      const url = await uploadChatMedia(req.file, extension);
       if (req.file.mimetype.startsWith("video/")) videoUrl = url;
       else imageUrl = url;
     }
@@ -117,11 +123,12 @@ export async function sendMessage(req, res) {
 
     await newMessage.save();
 
-    io.to(String(newMessage.receiverId)).emit("newMessage", newMessage);
+    const response = presentMedia(newMessage.toObject());
+    io.to(String(newMessage.receiverId)).emit("newMessage", response);
 
-    res.status(201).json(newMessage);
+    res.status(201).json(response);
   } catch (error) {
-    console.error("Error in sendMessage:", error.message);
+    console.error(JSON.stringify({ event: "Error in sendMessage" }));
     res.status(500).json({ message: "Internal server error" });
   }
 }
@@ -175,7 +182,7 @@ export async function deleteMessages(req, res) {
     }
     return res.json(result);
   } catch (error) {
-    console.error("Error deleting messages:", error.message);
+    console.error(JSON.stringify({ event: "Error deleting messages" }));
     return res.status(500).json({ message: "Could not delete messages. Please try again." });
   }
 }
