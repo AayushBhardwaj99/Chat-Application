@@ -16,6 +16,7 @@ function ChatSidebar({ searchRef, onStartChat }) {
   const { activeConversationId, isLargeScreen } = useSelectedConversation();
   const authUser = useAuthStore((state) => state.authUser);
   const onlineUsers = useAuthStore((state) => state.onlineUsers);
+  const unreadByConversation = useChatStore((state) => state.unreadByConversation);
 
   const showChats = sidebarTab === "chats";
   const contacts = useChatStore((state) => showChats ? state.conversations : state.users);
@@ -78,6 +79,7 @@ function ChatSidebar({ searchRef, onStartChat }) {
             preview={showChats ? user.preview : null}
             isOnline={onlineUsers.includes(user._id)}
             selected={user._id === activeConversationId}
+            unread={Boolean(unreadByConversation[user._id]?.length)}
             onSelect={() => setActiveConversationId(user._id)}
           />
         ))}

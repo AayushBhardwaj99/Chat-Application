@@ -35,6 +35,7 @@ export function MessageBubble({ message, joinsPrevious, joinsNext, selecting, se
     <div
       className="message-row"
       data-side={message.role}
+      data-arrived={message.justArrived || undefined}
       data-joins-previous={joinsPrevious}
       data-joins-next={joinsNext}
       data-selected={selected}
@@ -67,11 +68,15 @@ export function MessageBubble({ message, joinsPrevious, joinsNext, selecting, se
       <button
         ref={trigger}
         className={selecting ? "message-check" : "message-options"}
-        aria-label={selecting ? "Select message " + message.time : "Message actions"}
+        aria-label={selecting ? "Select message" : "Message actions"}
+        aria-description={message.text || (hasMedia ? "Media attachment" : undefined)}
         role={selecting ? "checkbox" : undefined}
         aria-checked={selecting ? !!selected : undefined}
         aria-haspopup={selecting ? undefined : "dialog"}
-        onClick={selecting ? undefined : showMenu}
+        onClick={selecting ? (event) => {
+          event.stopPropagation();
+          onToggle(trigger.current);
+        } : showMenu}
       >
         {selecting ? selected && <Check size={15} /> : <Ellipsis size={17} />}
       </button>
@@ -80,7 +85,7 @@ export function MessageBubble({ message, joinsPrevious, joinsNext, selecting, se
           anchor={trigger}
           text={message.text}
           onSelect={() => onToggle(trigger.current)}
-          onDelete={onDelete}
+          onDelete={() => onDelete(trigger.current)}
           onClose={() => setOpen(false)}
         />
       )}

@@ -23,6 +23,8 @@ export function MessageList({ sidebarCollapsed, onToggleSidebar }) {
   const [pending, setPending] = useState(null);
   const returnFocus = useRef(null);
   const selected = messages.filter((message) => selection?.has(message.id));
+  const latest = messages.at(-1);
+  const announceIncoming = latest?.justArrived && latest.role === "them";
 
   const exitSelection = useCallback(() => {
     setSelection(null);
@@ -70,7 +72,7 @@ export function MessageList({ sidebarCollapsed, onToggleSidebar }) {
       />
     ) : <ChatHeader sidebarCollapsed={sidebarCollapsed} onToggleSidebar={onToggleSidebar} />}
     <div className="conversation-surface">
-      <div ref={scrollRef} className="conversation-scroll" aria-label="Messages" tabIndex={0}>
+      <div ref={scrollRef} className="conversation-scroll" role="region" aria-label="Messages" aria-busy={isLoading} tabIndex={0}>
         <div ref={contentRef} className="conversation-messages">
           {messages.length === 0 && (
             <p role="status" className="conversation-status">
@@ -99,13 +101,19 @@ export function MessageList({ sidebarCollapsed, onToggleSidebar }) {
                   selecting={!!selection}
                   selected={selection?.has(message.id)}
                   onToggle={(trigger) => toggle(message.id, trigger)}
-                  onDelete={() => setPending([message])}
+                  onDelete={(trigger) => {
+                    returnFocus.current = trigger;
+                    setPending([message]);
+                  }}
                 />
               </Fragment>
             );
           })}
         </div>
       </div>
+    </div>
+    <div className="sr-only" role="status">
+      {announceIncoming && <span key={latest.id}>{activeConversation?.peer.name}: {latest.text || "Sent an attachment"}</span>}
     </div>
     {pending && (
       <DeleteDialog

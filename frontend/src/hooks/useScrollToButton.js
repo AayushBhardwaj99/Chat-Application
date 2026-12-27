@@ -25,7 +25,12 @@ export default function useScrollToBottom(threadKey, lastItemId) {
       observer.disconnect();
       scroll.removeEventListener("scroll", updatePinned);
     };
-  }, [threadKey, lastItemId]);
+  }, [threadKey]);
+
+  useLayoutEffect(() => {
+    const scroll = scrollRef.current;
+    if (scroll && pinned.current) scroll.scrollTop = scroll.scrollHeight;
+  }, [lastItemId]);
 
   return [scrollRef, contentRef];
 }

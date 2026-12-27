@@ -7,7 +7,7 @@ import { setAuthTokenGetter } from "./lib/axios";
 import { useAuthStore } from "./store/useAuthStore";
 import { lazy, Suspense, useEffect, useState } from "react";
 
-import { Toaster } from "react-hot-toast";
+import { Toaster, ToastBar } from "react-hot-toast";
 
 const ChatPage = lazy(() => import("./pages/ChatPage"));
 const AuthPage = lazy(() => import("./pages/AuthPage"));
@@ -78,7 +78,11 @@ function App() {
             />
           </Routes>
         </Suspense>
-        <Toaster />
+        <Toaster toastOptions={{ className: "veyra-toast" }}>
+          {(toast) => <ToastBar toast={toast.type === "error"
+            ? { ...toast, ariaProps: { role: "alert", "aria-live": "assertive" } }
+            : toast} />}
+        </Toaster>
       </WallpaperProvider>
     </ThemeProvider>
   );

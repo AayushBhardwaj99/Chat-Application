@@ -116,7 +116,6 @@
   flex-direction: column;
   justify-content: safe flex-end;
   padding: 22px clamp(16px, 3vw, 42px) 24px;
-  animation: conversation-enter var(--v-motion) var(--v-ease) both;
 }
 
 .conversation-status {
@@ -169,7 +168,6 @@
   box-shadow: inset 0 1px 0 #ffffff0d, 0 3px 10px #0b050912;
   font-size: 14px;
   line-height: 1.45;
-  animation: message-enter var(--v-motion) var(--v-ease) both;
   transition: filter var(--v-motion) var(--v-ease);
 }
 
@@ -189,7 +187,6 @@
   border-color: #ffffff18;
   background: linear-gradient(148deg, var(--outgoing-start), var(--outgoing-end) 88%);
   box-shadow: inset 0 1px 0 #ffffff1c, 0 4px 12px #13040b30;
-  animation-name: conversation-enter;
 }
 
 .message-text {
@@ -328,12 +325,6 @@
 
 .composer-spinner { animation: spin 1s linear infinite; }
 
-@keyframes conversation-enter {
-  from { opacity: 0; transform: translateY(4px); }
-}
-@keyframes message-enter {
-  from { opacity: 0; }
-}
 
 @media (max-width: 767px) {
   .workspace-chat > .conversation-header { gap: 6px; }
@@ -346,8 +337,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .conversation-messages,
-  .message-row .message-bubble,
   .composer-spinner,
   .composer-upload svg { animation: none; }
 }

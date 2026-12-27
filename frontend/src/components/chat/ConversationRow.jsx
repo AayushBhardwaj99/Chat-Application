@@ -9,7 +9,7 @@ function formatPreviewDate(value) {
   return date.toLocaleDateString([], { month: "short", day: "numeric" });
 }
 
-export function ConversationRow({ user, isOnline, selected, onSelect, preview }) {
+export function ConversationRow({ user, isOnline, selected, onSelect, preview, unread }) {
   const initials = getInitials(user.fullName).slice(0, 2);
   return (
     <button
@@ -27,6 +27,7 @@ export function ConversationRow({ user, isOnline, selected, onSelect, preview })
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2">
           <span className="flex-1 truncate text-sm font-bold">{user.fullName}</span>
+          {unread && <><span className="conversation-unread" aria-hidden="true" /><span className="sr-only">Unread messages</span></>}
           {preview?.createdAt && (
             <time dateTime={preview.createdAt} className="text-[11px] text-muted">
               {formatPreviewDate(preview.createdAt)}

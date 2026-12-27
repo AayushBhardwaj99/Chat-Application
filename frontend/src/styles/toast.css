@@ -1,0 +1,19 @@
+.veyra-toast {
+  background: #252128 !important;
+  color: #fff8f4 !important;
+  border: 1px solid #ffffff20;
+  border-radius: 12px !important;
+  box-shadow: 0 8px 28px #130a1a38 !important;
+  font: 600 13px/1.45 "Manrope Variable", system-ui, sans-serif;
+  animation-duration: 220ms !important;
+}
+
+[data-theme="light"] .veyra-toast {
+  background: #fffefc !important;
+  color: #242124 !important;
+  border-color: #e9e3de;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .veyra-toast { animation-duration: 1ms !important; }
+}

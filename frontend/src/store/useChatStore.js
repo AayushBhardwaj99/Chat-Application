@@ -13,6 +13,7 @@ export const useChatStore = create(
       users: [],
       conversations: [],
       messages: [],
+      unreadByConversation: {},
       selectedUser: null,
       isConversationsLoading: false,
       isUsersLoading: false,
@@ -84,7 +85,7 @@ export const useChatStore = create(
             set((state) => ({
               messages: state.messages.some((message) => message._id === res.data._id)
                 ? state.messages
-                : [...state.messages, res.data],
+                : [...state.messages, { ...res.data, justArrived: true }],
               composerText: messageData.text && state.composerText === composerText
                 ? ""
                 : state.composerText,
@@ -93,14 +94,23 @@ export const useChatStore = create(
           get().getConversations();
           return true;
         } catch (error) {
-          toast.error(error.response?.data?.message || "Failed to send message");
+          toast.error(error.response?.data?.message || "Failed to send message", { id: "send-message-error" });
           return false;
         }
       },
 
       applyDeletion: ({ conversationId, messageIds }) => {
+        const unread = get().unreadByConversation[conversationId];
+        const removed = new Set(messageIds);
+        if (unread) {
+          set((state) => ({
+            unreadByConversation: {
+              ...state.unreadByConversation,
+              [conversationId]: unread.filter((id) => !removed.has(id)),
+            },
+          }));
+        }
         if (get().activeConversationId === conversationId) {
-          const removed = new Set(messageIds);
           set((state) => ({ messages: state.messages.filter((message) => !removed.has(message._id)) }));
           if (get().isMessagesLoading) get().getMessages(conversationId);
         }
@@ -116,10 +126,17 @@ export const useChatStore = create(
       subscribeToMessages: (socket) => {
         if (!socket) return;
         function receiveMessage(newMessage) {
-          const { activeConversationId, messages } = get();
-          if (newMessage.senderId === activeConversationId &&
-              !messages.some((message) => message._id === newMessage._id)) {
-            set({ messages: [...messages, newMessage] });
+          const { activeConversationId, messages, unreadByConversation } = get();
+          const senderId = newMessage.senderId;
+          if (senderId === activeConversationId) {
+            if (!messages.some((message) => message._id === newMessage._id)) {
+              set({ messages: [...messages, { ...newMessage, justArrived: true }] });
+            }
+          } else {
+            const unread = unreadByConversation[senderId] ?? [];
+            if (!unread.includes(newMessage._id)) {
+              set({ unreadByConversation: { ...unreadByConversation, [senderId]: [...unread, newMessage._id] } });
+            }
           }
           get().getConversations();
         }
@@ -135,20 +152,26 @@ export const useChatStore = create(
           socket.off("connect", refresh);
           socket.off("messagesDeleted", applyDeletion);
           socket.off("newMessage", receiveMessage);
+          set({ unreadByConversation: {} });
         };
       },
 
       setSelectedUser: (selectedUser) => set({ selectedUser }),
 
       setActiveConversationId: (activeConversationId) => {
-        set((state) => ({
-          activeConversationId,
-          selectedUser:
-            state.users.find((user) => user._id === activeConversationId) ||
-            state.conversations.find((user) => user._id === activeConversationId) ||
-            null,
-          messages: activeConversationId === state.activeConversationId ? state.messages : [],
-        }));
+        set((state) => {
+          const unreadByConversation = { ...state.unreadByConversation };
+          delete unreadByConversation[activeConversationId];
+          return {
+            unreadByConversation,
+            activeConversationId,
+            selectedUser:
+              state.users.find((user) => user._id === activeConversationId) ||
+              state.conversations.find((user) => user._id === activeConversationId) ||
+              null,
+            messages: activeConversationId === state.activeConversationId ? state.messages : [],
+          };
+        });
       },
 
       setSearchQuery: (searchQuery) => set({ searchQuery }),

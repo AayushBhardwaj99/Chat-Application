@@ -27,6 +27,7 @@ function mapUserToConversation({ user, messages, authUser, onlineUsers }) {
     sentAt: message.createdAt ? new Date(message.createdAt) : null,
     imageUrl: message.image,
     videoUrl: message.video,
+    justArrived: message.justArrived === true,
   }));
 
   return {

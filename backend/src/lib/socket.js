@@ -32,6 +32,12 @@ const online = new Set();
 io.on("connection", (socket) => {
   const id = socket.data.userId;
   socket.join(id);
+  socket.on("typing", (event) => {
+    const peer = event?.receiverId;
+    if (typeof peer !== "string" || !online.has(peer) || peer === id) return;
+    if (typeof event.active !== "boolean") return;
+    io.to(peer).volatile.emit("typing", { senderId: id, active: event.active });
+  });
   online.add(id);
   io.emit("getOnlineUsers", [...online]);
   socket.on("disconnect", () => {

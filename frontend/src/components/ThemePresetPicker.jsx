@@ -1,6 +1,7 @@
 import { Button, Modal, useOverlayState } from "@heroui/react";
 import { Check, Moon, Palette, RotateCcw, Sun } from "lucide-react";
 import { useState } from "react";
+import toast from "react-hot-toast";
 import { useTheme } from "../context/theme";
 import { useWallpaper } from "../context/wallpaper";
 import { HERO_UI_THEME_PRESETS } from "../data/herouiThemePresets";
@@ -87,6 +88,7 @@ export function ThemePresetPicker() {
     setChatWallpaper("Atmospheric");
     setDim(0);
     setBlur(0);
+    toast.success("Appearance reset.", { id: "appearance-reset" });
   }
 
   return (

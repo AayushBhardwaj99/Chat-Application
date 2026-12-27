@@ -58,6 +58,7 @@ export function MessageMenu({ anchor, text, onSelect, onDelete, onClose }) {
 
 export function DeleteDialog({ messages, onCancel, onSuccess }) {
   const dialog = useRef(null);
+  const cancel = useRef(null);
   const [scope, setScope] = useState("self");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -68,6 +69,7 @@ export function DeleteDialog({ messages, onCancel, onSuccess }) {
   useLayoutEffect(() => {
     const panel = dialog.current;
     panel.showModal();
+    cancel.current.focus();
     return () => panel.close();
   }, []);
 
@@ -86,7 +88,7 @@ export function DeleteDialog({ messages, onCancel, onSuccess }) {
   }
 
   return (
-    <dialog ref={dialog} className="delete-dialog" aria-labelledby="delete-title"
+    <dialog ref={dialog} className="delete-dialog" role="alertdialog" aria-labelledby="delete-title"
       aria-describedby="delete-note"
       onCancel={(event) => {
         event.preventDefault();
@@ -106,7 +108,7 @@ export function DeleteDialog({ messages, onCancel, onSuccess }) {
       {count > 500 && <p role="alert">Select up to 500 messages at a time.</p>}
       {error && <p role="alert">{error}</p>}
       <div className="delete-buttons">
-        <button disabled={busy} onClick={onCancel}>Cancel</button>
+        <button ref={cancel} disabled={busy} onClick={onCancel}>Cancel</button>
         <button disabled={busy || count > 500} onClick={confirm}>
           {busy ? <><LoaderCircle className="composer-spinner" size={16} /> Deleting…</> : "Delete"}
         </button>

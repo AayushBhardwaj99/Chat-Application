@@ -15,6 +15,7 @@ import "../styles/conversation.css";
 import "../styles/message-actions.css";
 import "../styles/workspace-light.css";
 import "../styles/workspace-responsive.css";
+import "../styles/workspace-interactions.css";
 import { useWorkspaceViewport } from "../hooks/useWorkspaceViewport";
 
 function WorkspaceBackdrop() {

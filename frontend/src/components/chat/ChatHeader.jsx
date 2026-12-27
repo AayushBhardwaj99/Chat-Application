@@ -5,6 +5,7 @@ import { ThemePresetPicker } from "../ThemePresetPicker";
 import { ThemeToggle } from "../ThemeToggle";
 import { useChatStore } from "../../store/useChatStore";
 import { useSelectedConversation } from "../../hooks/useSelectedConversation";
+import { usePeerTyping } from "../../hooks/useTyping";
 
 export function ChatHeader({ sidebarCollapsed, onToggleSidebar }) {
   const isSoundEnabled = useChatStore((state) => state.isSoundEnabled);
@@ -12,6 +13,7 @@ export function ChatHeader({ sidebarCollapsed, onToggleSidebar }) {
   const setSoundEnabled = useChatStore((state) => state.setSoundEnabled);
   const { activeConversation, activeConversationId, isLargeScreen } = useSelectedConversation();
   const peer = activeConversation?.peer;
+  const typing = usePeerTyping(activeConversationId);
   const soundLabel = isSoundEnabled ? "Mute sounds" : "Enable sounds";
 
   return (
@@ -49,7 +51,11 @@ export function ChatHeader({ sidebarCollapsed, onToggleSidebar }) {
           </AvatarWithOnlineIndicator>
           <div className="min-w-0 flex-1">
             <p className="truncate text-[15px] leading-tight font-semibold">{peer.name}</p>
-            <p className="mt-0.5 text-xs leading-tight text-muted">{peer.isOnline ? "Online" : "Offline"}</p>
+            <p className="mt-0.5 text-xs leading-tight text-muted" role="status">
+              {typing && peer.isOnline ? (
+                <span className="typing-status">Typing<span aria-hidden="true"><i /><i /><i /></span></span>
+              ) : peer.isOnline ? "Online" : "Offline"}
+            </p>
           </div>
         </>
       ) : (

@@ -1,0 +1,80 @@
+.veyra-workspace, .appearance-studio {
+  --interaction-time: 160ms;
+  --interaction-ease: cubic-bezier(.2, .75, .25, 1);
+}
+
+.veyra-workspace button,
+.appearance-studio button {
+  transition: background-color var(--interaction-time) var(--interaction-ease),
+    color var(--interaction-time) var(--interaction-ease),
+    box-shadow var(--interaction-time) var(--interaction-ease),
+    outline-color var(--interaction-time) var(--interaction-ease),
+    filter var(--interaction-time) var(--interaction-ease),
+    opacity var(--interaction-time) var(--interaction-ease),
+    translate var(--interaction-time) var(--interaction-ease);
+}
+
+.veyra-workspace button:enabled:active,
+.appearance-studio button:enabled:active { translate: 0 1px; }
+.veyra-workspace :is(button, input):disabled,
+.appearance-studio :is(button, input):disabled { cursor: default; }
+.veyra-workspace :is(button, [tabindex]):focus-visible {
+  outline: 2px solid var(--v-highlight);
+  outline-offset: 2px;
+}
+.veyra-workspace .conversation-scroll:focus-visible { outline-offset: -3px; }
+.presence-dot { transition: background-color var(--interaction-time); }
+.typing-status { color: var(--v-highlight); }
+.typing-status i {
+  display: inline-block;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  margin-left: 3px;
+  background: currentColor;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .typing-status i { animation: typing-pulse 1s ease-in-out infinite; }
+  .typing-status i:nth-child(2) { animation-delay: 120ms; }
+  .typing-status i:nth-child(3) { animation-delay: 240ms; }
+}
+@keyframes typing-pulse {
+  0%, 65%, 100% { opacity: .5; }
+  30% { translate: 0 -2px; }
+}
+
+.conversation-unread {
+  flex: 0 0 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--v-highlight);
+}
+
+.message-row[data-arrived="true"] .message-bubble {
+  animation: message-arrival 180ms var(--interaction-ease) both;
+}
+@keyframes message-arrival {
+  from { opacity: .45; translate: 0 3px; }
+}
+
+.studio-overlay[data-entering="true"] { animation-duration: 200ms; }
+.studio-overlay[data-exiting="true"] { animation-duration: 180ms; }
+.studio-container[data-entering="true"] { animation: studio-in 220ms cubic-bezier(.2,.75,.25,1); }
+.studio-container[data-exiting="true"] { animation: studio-out 180ms ease-in both; }
+@keyframes studio-in {
+  from { opacity: 0; transform: translateY(6px); }
+}
+@keyframes studio-out {
+  to { opacity: 0; transform: translateY(4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .veyra-workspace, .appearance-studio { --interaction-time: 0ms; }
+  .veyra-workspace button:enabled:active,
+  .appearance-studio button:enabled:active { translate: none; }
+  .message-row[data-arrived="true"] .message-bubble,
+  .studio-overlay[data-entering="true"],
+  .studio-overlay[data-exiting="true"],
+  .studio-container[data-entering="true"],
+  .studio-container[data-exiting="true"] { animation: none; }
+}
