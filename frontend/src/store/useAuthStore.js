@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { API_URL, axiosInstance, sessionToken } from "../lib/axios";
-import { io } from "socket.io-client";
+
 
 export const useAuthStore = create((set, get) => ({
   authUser: null,
@@ -15,7 +15,7 @@ export const useAuthStore = create((set, get) => ({
       const res = await axiosInstance.get("/auth/check");
       set({ authUser: res.data });
 
-      get().connectSocket(res.data);
+      await get().connectSocket(res.data);
     } catch (error) {
       console.error("Error in checkAuth:", error);
       set({ authUser: null });
@@ -29,8 +29,10 @@ export const useAuthStore = create((set, get) => ({
     get().disconnectSocket();
   },
 
-  connectSocket: (user) => {
-    if (!user || get().socket?.connected) return;
+  connectSocket: async (user) => {
+    if (!user) return;
+    const { io } = await import("socket.io-client");
+    if (get().authUser !== user || get().socket?.active) return;
 
     get().socket?.disconnect();
     const socket = io(API_URL, {
@@ -47,7 +49,6 @@ export const useAuthStore = create((set, get) => ({
   disconnectSocket: () => {
     const socket = get().socket;
     socket?.disconnect();
-    set({ socket: null });
     set({ socket: null });
   },
 }));

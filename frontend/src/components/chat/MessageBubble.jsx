@@ -57,7 +57,7 @@ export function MessageBubble({ message, joinsPrevious, joinsNext, selecting, se
       >
         {message.imageUrl && (
           <div className="message-image">
-            <img src={withTransform(message.imageUrl, IMAGE_TRANSFORM)} alt="Photo attachment" />
+            <img loading="lazy" decoding="async" src={withTransform(message.imageUrl, IMAGE_TRANSFORM)} alt="Photo attachment" />
             {overlayTime && time}
           </div>
         )}

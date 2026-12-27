@@ -8,7 +8,7 @@ export async function getUsersForSidebar(req, res) {
   try {
     const loggedInUserId = req.user._id;
 
-    const filteredUsers = await User.find({ _id: { $ne: loggedInUserId } }).select("-clerkId");
+    const filteredUsers = await User.find({ _id: { $ne: loggedInUserId } }).select("fullName email profilePic").lean();
 
     res.status(200).json(filteredUsers);
   } catch (error) {
@@ -79,7 +79,7 @@ export async function getMessages(req, res) {
         { senderId: myId, receiverId: userToChatId },
         { senderId: userToChatId, receiverId: myId },
       ],
-    }).sort({ createdAt: 1 });
+    }).select("senderId receiverId text image video createdAt").sort({ createdAt: 1, _id: 1 }).lean();
 
     res.status(200).json(messages);
   } catch (error) {

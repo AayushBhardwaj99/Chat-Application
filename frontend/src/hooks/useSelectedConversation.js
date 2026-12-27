@@ -43,11 +43,13 @@ function mapUserToConversation({ user, messages, authUser, onlineUsers }) {
   };
 }
 
-export function useSelectedConversation() {
+const emptyMessages = [];
+
+export function useSelectedConversation(includeMessages = false) {
   const activeConversationId = useChatStore((state) => state.activeConversationId);
   const conversations = useChatStore((state) => state.conversations);
   const users = useChatStore((state) => state.users);
-  const messages = useChatStore((state) => state.messages);
+  const messages = useChatStore((state) => includeMessages ? state.messages : emptyMessages);
 
   const authUser = useAuthStore((state) => state.authUser);
   const onlineUsers = useAuthStore((state) => state.onlineUsers);

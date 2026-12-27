@@ -15,7 +15,7 @@ function sharesGroup(message, neighbor) {
 }
 
 export function MessageList({ sidebarCollapsed, onToggleSidebar }) {
-  const { activeConversation, activeConversationId } = useSelectedConversation();
+  const { activeConversation, activeConversationId } = useSelectedConversation(true);
   const isLoading = useChatStore((state) => state.isMessagesLoading);
   const messages = activeConversation?.messages ?? [];
   const [scrollRef, contentRef] = useScrollToBottom(activeConversationId, messages.at(-1)?.id);

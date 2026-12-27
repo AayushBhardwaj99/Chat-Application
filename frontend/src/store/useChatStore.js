@@ -129,14 +129,12 @@ export const useChatStore = create(
           const { activeConversationId, messages, unreadByConversation } = get();
           const senderId = newMessage.senderId;
           if (senderId === activeConversationId) {
-            if (!messages.some((message) => message._id === newMessage._id)) {
-              set({ messages: [...messages, { ...newMessage, justArrived: true }] });
-            }
+            if (messages.some((message) => message._id === newMessage._id)) return;
+            set({ messages: [...messages, { ...newMessage, justArrived: true }] });
           } else {
             const unread = unreadByConversation[senderId] ?? [];
-            if (!unread.includes(newMessage._id)) {
-              set({ unreadByConversation: { ...unreadByConversation, [senderId]: [...unread, newMessage._id] } });
-            }
+            if (unread.includes(newMessage._id)) return;
+            set({ unreadByConversation: { ...unreadByConversation, [senderId]: [...unread, newMessage._id] } });
           }
           get().getConversations();
         }

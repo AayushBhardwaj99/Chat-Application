@@ -1,13 +1,15 @@
 import { Button, Modal, useOverlayState } from "@heroui/react";
 import { Check, Moon, Palette, RotateCcw, Sun } from "lucide-react";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import toast from "react-hot-toast";
 import { useTheme } from "../context/theme";
 import { useWallpaper } from "../context/wallpaper";
 import { HERO_UI_THEME_PRESETS } from "../data/herouiThemePresets";
 import { CHAT_WALLPAPERS } from "../data/appearance";
-import { WallpaperPicker } from "./WallpaperPicker";
+
 import "../styles/studio.css";
+
+const WallpaperPicker = lazy(() => import("./WallpaperPicker").then(({ WallpaperPicker }) => ({ default: WallpaperPicker })));
 
 function StudioStyle() {
   const { theme, setTheme, themePreset, setThemePreset } = useTheme();
@@ -108,7 +110,7 @@ export function ThemePresetPicker() {
               </div>
             </Modal.Header>
             <Modal.Body key={String(gallery)} className="studio-body">
-              {gallery ? <><BackdropEffects /><WallpaperPicker /></> : <StudioStyle />}
+              {gallery ? <><BackdropEffects /><Suspense fallback={<p role="status">Loading backdrops…</p>}><WallpaperPicker /></Suspense></> : <StudioStyle />}
             </Modal.Body>
             <Modal.Footer className="studio-footer">
               <Button size="sm" variant="ghost" onPress={reset}><RotateCcw size={14} /> Reset appearance</Button>
