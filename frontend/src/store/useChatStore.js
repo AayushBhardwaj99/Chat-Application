@@ -4,6 +4,7 @@ import { persist } from "zustand/middleware";
 import { axiosInstance } from "../lib/axios";
 import toast from "react-hot-toast";
 
+let retryableSend;
 let conversationRequest = 0;
 let historyRequest = 0;
 
@@ -36,8 +37,8 @@ export const useChatStore = create(
                 ? state.selectedUser
                 : null,
           }));
-        } catch (error) {
-          console.log("Error in get Users", error.message);
+        } catch {
+          toast.error("Could not load people. Check your connection and try again.");
         } finally {
           set({ isUsersLoading: false });
         }
@@ -49,8 +50,8 @@ export const useChatStore = create(
         try {
           const res = await axiosInstance.get("/messages/conversations");
           if (request === conversationRequest) set({ conversations: res.data });
-        } catch (error) {
-          console.log("Error in getConversations", error.message);
+        } catch {
+          toast.error("Could not refresh conversations.", { id: "conversation-refresh" });
         } finally {
           if (request === conversationRequest) set({ isConversationsLoading: false });
         }
@@ -80,7 +81,14 @@ export const useChatStore = create(
         if (!selectedUser) return false;
 
         try {
-          const res = await axiosInstance.post(`/messages/send/${selectedUser._id}`, messageData);
+          const file = messageData instanceof FormData ? messageData.get("media") : null;
+          const signature = JSON.stringify([selectedUser._id, messageData.text, file?.name, file?.size, file?.lastModified]);
+          const key = retryableSend?.signature === signature ? retryableSend.key : crypto.randomUUID();
+          retryableSend = { signature, key };
+          const res = await axiosInstance.post(`/messages/send/${selectedUser._id}`, messageData, {
+            headers: { "Idempotency-Key": key },
+          });
+          if (retryableSend?.key === key) retryableSend = undefined;
           if (get().activeConversationId === selectedUser._id) {
             set((state) => ({
               messages: state.messages.some((message) => message._id === res.data._id)

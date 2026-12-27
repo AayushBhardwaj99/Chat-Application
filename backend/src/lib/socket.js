@@ -29,6 +29,8 @@ io.use(async (socket, next) => {
   }
 });
 
+io.engine.on("connection_error", ({ code }) => console.warn(JSON.stringify({ event: "socket_connection_error", code })));
+
 const online = new Set();
 io.on("connection", (socket) => {
   const id = socket.data.userId;

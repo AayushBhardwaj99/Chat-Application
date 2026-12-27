@@ -96,3 +96,18 @@ test("signed-out requests cannot enter message routes", async t => {
   const url = "http://127.0.0.1:" + server.address().port + "/api/messages/conversations";
   assert.equal((await fetch(url)).status, 401);
 });
+test("retrying a saved message returns the same ID without another insert", async t => {
+  const { sendMessage } = await import("../src/controllers/message.controller.js");
+  const key = "442aa429-eb08-4818-90a5-fae80063db71";
+  const prior = { _id: carol, senderId: alice, receiverId: bob, text: "hello" };
+  t.mock.method(Message, "findOne", filter => {
+    assert.deepEqual(filter, { senderId: alice, receiverId: String(bob), requestKey: key });
+    return { select() { return this; }, lean: async () => ({ ...prior }) };
+  });
+  const saves = t.mock.method(Message.prototype, "save", async () => {});
+  let result;
+  await sendMessage({ user: { _id: alice }, params: { id: String(bob) }, body: { text: "hello" }, headers: { "idempotency-key": key } },
+    { status(code) { assert.equal(code, 200); return this; }, json(value) { result = value; } });
+  assert.equal(result._id, carol);
+  assert.equal(saves.mock.callCount(), 0);
+});

@@ -98,6 +98,23 @@ export async function sendMessage(req, res) {
 
     if (!await User.exists({ _id: receiverId })) return res.status(404).json({ message: "Recipient unavailable." });
 
+    const requestKey = req.headers?.["idempotency-key"];
+    if (requestKey !== undefined && !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(requestKey)) {
+      return res.status(400).json({ message: "Invalid message request key." });
+    }
+    const replay = async () => {
+      const prior = await Message.findOne({ senderId, receiverId, requestKey }).select("+deletedFor").lean();
+      if (!prior) return false;
+      if (prior.deletedFor?.some(id => String(id) === String(senderId))) {
+        res.status(409).json({ message: "This message was already deleted." });
+      } else {
+        delete prior.deletedFor;
+        res.status(200).json(presentMedia(prior));
+      }
+      return true;
+    };
+    if (requestKey && await replay()) return;
+
     let imageUrl;
     let videoUrl;
 
@@ -117,13 +134,20 @@ export async function sendMessage(req, res) {
       senderId,
       receiverId,
       text,
+      requestKey,
       image: imageUrl,
       video: videoUrl,
     });
 
-    await newMessage.save();
+    try {
+      await newMessage.save();
+    } catch (error) {
+      if (requestKey && error.code === 11000 && await replay()) return;
+      throw error;
+    }
 
     const response = presentMedia(newMessage.toObject());
+    delete response.requestKey;
     io.to(String(newMessage.receiverId)).emit("newMessage", response);
 
     res.status(201).json(response);

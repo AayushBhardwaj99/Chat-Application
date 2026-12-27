@@ -3,6 +3,7 @@ import cors from "cors";
 
 import "dotenv/config";
 
+import mongoose from "mongoose";
 import fs from "fs";
 import path from "path";
 
@@ -14,7 +15,7 @@ import job from "./src/lib/cron.js";
 import clerkWebhook from "./src/webhooks/clerk.webhooks.js";
 import authRoutes from "./src/routes/auth.route.js";
 import messageRoutes from "./src/routes/message.route.js";
-import { app, server } from "./src/lib/socket.js";
+import { app, server, io } from "./src/lib/socket.js";
 
 const PORT = process.env.PORT || 3002;
 const FRONTEND_ORIGINS = (process.env.FRONTEND_URL || "http://localhost:5173")
@@ -35,12 +36,17 @@ app.use((req, res, next) => {
 });
 app.use(express.json({ limit: "96kb" }));
 app.use(cors({ origin: FRONTEND_ORIGINS, credentials: true }));
-app.use(clerkMiddleware());
+let draining = false;
 
 app.get("/health", (req, res) => {
   res.status(200).json({ ok: true });
 });
 
+app.get("/ready", (req, res) => {
+  const ok = !draining && mongoose.connection.readyState === 1;
+  res.set("Cache-Control", "no-store").status(ok ? 200 : 503).json({ ok });
+});
+app.use(clerkMiddleware());
 app.use("/api/auth", authRoutes);
 app.use("/api/messages", messageRoutes);
 
@@ -60,9 +66,26 @@ app.use((error, req, res, next) => {
   res.status(status).json({ message: status >= 500 ? "Internal server error" : "Invalid request" });
 });
 
+mongoose.connection.on("disconnected", () => console.warn(JSON.stringify({ event: "database_disconnected" })));
+mongoose.connection.on("connected", () => console.info(JSON.stringify({ event: "database_connected" })));
+await connectDb();
 server.listen(PORT, () => {
-  connectDb();
-  console.log("Server is up and running on PORT:", PORT);
-
+  console.info(JSON.stringify({ event: "listening", port: PORT }));
   if (process.env.NODE_ENV === "production") job.start();
 });
+
+async function shutdown() {
+  if (draining) return;
+  draining = true;
+  job.stop();
+  const deadline = setTimeout(() => process.exit(1), 10000);
+  deadline.unref();
+  try {
+    await new Promise(resolve => io.close(resolve));
+    await mongoose.disconnect();
+  } finally {
+    clearTimeout(deadline);
+  }
+}
+process.once("SIGTERM", shutdown);
+process.once("SIGINT", shutdown);

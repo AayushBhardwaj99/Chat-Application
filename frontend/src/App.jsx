@@ -15,20 +15,14 @@ const AuthPage = lazy(() => import("./pages/AuthPage"));
 function App() {
   const { isSignedIn, isLoaded, getToken, userId } = useAuth();
 
-  // option 1
-  // const { checkAuth, isCheckingAuth, clearAuth } = useAuthStore();
-
-  // option 2 - better for performance
+  const authUser = useAuthStore((state) => state.authUser);
   const clearAuth = useAuthStore((state) => state.clearAuth);
   const checkAuth = useAuthStore((state) => state.checkAuth);
   const isCheckingAuth = useAuthStore((state) => state.isCheckingAuth);
   const [clerkTimedOut, setClerkTimedOut] = useState(false);
 
   useEffect(() => {
-    if (isLoaded) {
-      setClerkTimedOut(false);
-      return;
-    }
+    if (isLoaded) return;
 
     const timer = setTimeout(() => {
       setClerkTimedOut(true);
@@ -66,6 +60,14 @@ function App() {
 
   if (!isLoaded || (isSignedIn && isCheckingAuth)) return <PageLoader />;
 
+  if (isSignedIn && !authUser) return (
+    <main className="min-h-screen grid place-content-center gap-4 text-center bg-background text-foreground">
+      <h1>Unable to connect to Veyra</h1>
+      <p>Check your connection and try again.</p>
+      <button onClick={checkAuth}>Retry</button>
+    </main>
+  );
+
   return (
     <ThemeProvider key={userId} userId={userId}>
       <WallpaperProvider userId={userId}>
@@ -76,6 +78,9 @@ function App() {
               path="/auth"
               element={!isSignedIn ? <AuthPage /> : <Navigate to={"/"} replace />}
             />
+            <Route path="*" element={<main className="min-h-screen grid place-content-center gap-4 text-center bg-background text-foreground">
+              <h1>Page not found</h1><a href="/">Return to Veyra</a>
+            </main>} />
           </Routes>
         </Suspense>
         <Toaster toastOptions={{ className: "veyra-toast" }}>

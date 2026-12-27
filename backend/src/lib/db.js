@@ -7,9 +7,7 @@ export async function connectDb() {
       throw new Error("Mongo URI is required");
     }
 
-    const conn = await mongoose.connect(mongoURI);
-
-    console.log("MongoDb Connected Successfully", conn.connection.host);
+    await mongoose.connect(mongoURI, { serverSelectionTimeoutMS: 10000 });
 
   } catch (error) {
 

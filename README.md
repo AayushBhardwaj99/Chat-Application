@@ -47,6 +47,19 @@ Three settings give the workspace its character. The **accent** colours outgoing
 | Hosting | Vercel frontend and Render backend |
 
 
+## Run locally
+
+Use Node.js 22.12 or newer, npm, a MongoDB deployment, a Clerk development instance and an ImageKit account for media. From the repository root:
+
+~~~sh
+npm ci --prefix backend
+npm ci --prefix frontend
+~~~
+
+Copy [backend/.env.example](backend/.env.example) to `backend/.env` and [frontend/.env.example](frontend/.env.example) to `frontend/.env`. Set `MONGO_URI`, Clerk keys and ImageKit credentials on the backend. Use the matching Clerk publishable key in the frontend. For local development, use `FRONTEND_URL=http://localhost:5173` and `VITE_API_URL=http://localhost:3002`. Configure Clerk account events to reach the signed webhook at `/api/webhooks/clerk`.
+
+Run `npm run dev --prefix backend` and `npm run dev --prefix frontend` in separate terminals. Open [localhost:5173](http://localhost:5173).
+
 ## Checks and deployment
 
 | Task | Command from repository root |
@@ -60,11 +73,13 @@ Three settings give the workspace its character. The **accent** colours outgoing
 
 **Render** runs the backend as a Node web service with backend as its root, npm ci as the install command, and npm start as the start command. Set FRONTEND_URL to the deployed web origin and VITE_API_URL on Vercel to the HTTPS backend origin. GET /health checks that the HTTP process responds.
 
+Consult the [release checklist and QA results](docs/RELEASE.md) before promotion.
+
 ## Privacy and current limits
 
 - Conversation history is participant-scoped. Global deletion checks sender ownership on the server. The server processes readable message text, so Veyra does **not** provide end-to-end encryption.
 - New media uploads are private and use one-hour signed delivery links. Anyone holding a valid link can use it until expiry. Older assets depend on the ImageKit account’s delivery settings.
-- Long conversations currently load their full history. Rate limits apply per backend process, and retried sends do not yet carry a durable idempotency key.
+- Long conversations currently load their full history. Rate limits apply per backend process, and the current composer retains its retry key only within the open session.
 
 The [security review](SECURITY-REVIEW.md) documents the tested boundaries, remaining risks and staging checks.
 ## Architecture and API reference
