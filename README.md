@@ -46,41 +46,6 @@ Three settings give the workspace its character. The **accent** colours outgoing
 | Identity and media | Clerk sessions and signed webhooks, ImageKit media storage and delivery |
 | Hosting | Vercel frontend and Render backend |
 
-## Run locally
-
-Use Node.js 22.12 or newer, npm, a MongoDB instance, and a Clerk development application. Configure ImageKit to exercise photo and video uploads. Use development credentials for local work.
-
-**1. Clone and install** from the repository root.
-
-~~~sh
-git clone https://github.com/AayushBhardwaj99/Chat-Application.git
-cd Chat-Application
-npm ci --prefix backend
-npm ci --prefix frontend
-~~~
-
-**2. Configure the environment.** Copy [backend/.env.example](backend/.env.example) to backend/.env and [frontend/.env.example](frontend/.env.example) to frontend/.env.
-
-| Location | Variables | Purpose |
-| --- | --- | --- |
-| Frontend | VITE_CLERK_PUBLISHABLE_KEY, VITE_API_URL | Clerk public key and API origin. Use http://localhost:3002 for local development. |
-| Backend | CLERK_PUBLISHABLE_KEY, CLERK_SECRET_KEY, CLERK_WEBHOOK_SIGNING_SECRET | Clerk authentication and webhook verification. Use keys from the same Clerk application as the frontend. |
-| Backend | MONGO_URI, FRONTEND_URL, PORT | Database connection, allowed frontend origin and listening port. Local defaults for the latter two are http://localhost:5173 and 3002. |
-| Backend | IMAGEKIT_PRIVATE_KEY, IMAGEKIT_URL_ENDPOINT | Media upload and signed delivery. Set the delivery endpoint for your ImageKit account. |
-
-Only publishable values belong in the frontend environment. To receive Clerk user events, configure the webhook destination at **/api/webhooks/clerk** on a backend URL reachable by Clerk.
-
-**3. Start both services** in separate terminals from the repository root.
-
-~~~sh
-npm run dev --prefix backend
-~~~
-
-~~~sh
-npm run dev --prefix frontend
-~~~
-
-Open [localhost:5173](http://localhost:5173). To try presence, typing and delivery, sign in with two test accounts in separate browser profiles and open a conversation between them.
 
 ## Checks and deployment
 
