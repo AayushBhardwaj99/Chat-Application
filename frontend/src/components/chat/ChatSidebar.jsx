@@ -5,6 +5,7 @@ import { useAuthStore } from "../../store/useAuthStore";
 import { useChatStore } from "../../store/useChatStore";
 import { APP_NAME, AppLogo } from "../AppLogo";
 import { ConversationRow } from "./ConversationRow";
+import { ThemePresetPicker } from "../ThemePresetPicker";
 
 function ChatSidebar({ searchRef, onStartChat }) {
   const sidebarTab = useChatStore((state) => state.sidebarTab);
@@ -89,10 +90,11 @@ function ChatSidebar({ searchRef, onStartChat }) {
 
       <div className="workspace-profile">
         <UserButton appearance={{ elements: { avatarBox: "size-9" } }} />
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">{authUser?.fullName || "My profile"}</p>
           <p className="truncate text-xs text-muted">{authUser?.email}</p>
         </div>
+        {!isLargeScreen && !activeConversationId && <ThemePresetPicker />}
       </div>
     </aside>
   );

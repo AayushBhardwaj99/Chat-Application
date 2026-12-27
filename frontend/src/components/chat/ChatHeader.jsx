@@ -3,7 +3,6 @@ import { ChevronLeft, Volume2, VolumeX, X } from "lucide-react";
 import { AvatarWithOnlineIndicator } from "./AvatarWithOnlineIndicator";
 import { ThemePresetPicker } from "../ThemePresetPicker";
 import { ThemeToggle } from "../ThemeToggle";
-import { WallpaperPicker } from "../WallpaperPicker";
 import { useChatStore } from "../../store/useChatStore";
 import { useSelectedConversation } from "../../hooks/useSelectedConversation";
 
@@ -47,7 +46,6 @@ export function ChatHeader() {
       )}
 
       <div className="workspace-tools">
-        <WallpaperPicker />
         <ThemePresetPicker />
         <ThemeToggle />
         <Button

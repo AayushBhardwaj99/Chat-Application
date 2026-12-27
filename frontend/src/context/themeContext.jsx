@@ -7,8 +7,8 @@ function getSystemTheme() {
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
-function readStoredTheme() {
-  const theme = localStorage.getItem("theme");
+function readStoredTheme(key) {
+  const theme = localStorage.getItem(key) ?? localStorage.getItem("theme");
   if (theme === "light" || theme === "dark") return theme;
 
   return null;
@@ -20,16 +20,17 @@ function applyDomTheme(theme) {
   root.setAttribute("data-theme", theme === "dark" ? "dark" : "light");
 }
 
-function readStoredThemePreset() {
-  const themePreset = localStorage.getItem("theme-preset");
+function readStoredThemePreset(key) {
+  const themePreset = localStorage.getItem(key) ?? localStorage.getItem("theme-preset");
   if (themePreset && isValidThemePreset(themePreset)) return themePreset;
 
   return DEFAULT_THEME_PRESET_ID;
 }
 
-export function ThemeProvider({ children }) {
-  const [theme, setThemeState] = useState(() => readStoredTheme() ?? getSystemTheme());
-  const [themePreset, setThemePresetState] = useState(readStoredThemePreset);
+export function ThemeProvider({ children, userId }) {
+  const suffix = userId ? ":" + userId : "";
+  const [theme, setThemeState] = useState(() => readStoredTheme("theme" + suffix) ?? getSystemTheme());
+  const [themePreset, setThemePresetState] = useState(() => readStoredThemePreset("theme-preset" + suffix));
 
   // this applies light/dark mode
   useLayoutEffect(() => {
@@ -43,9 +44,9 @@ export function ThemeProvider({ children }) {
 
   // this stores the theme and theme preset in local storage
   useEffect(() => {
-    localStorage.setItem("theme", theme);
-    localStorage.setItem("theme-preset", themePreset);
-  }, [theme, themePreset]);
+    localStorage.setItem("theme" + suffix, theme);
+    localStorage.setItem("theme-preset" + suffix, themePreset);
+  }, [theme, themePreset, suffix]);
 
   const setTheme = (next) => setThemeState(next);
 

@@ -40,7 +40,7 @@
   --v-shadow: 0 24px 75px #42203730, 0 4px 16px #42203714;
 }
 
-[data-theme="light"] .veyra-workspace[data-backdrop="crimson-silk"] {
+[data-theme="light"] .veyra-workspace[data-backdrop="crimson-silk"] .workspace-backdrop {
   background-color: #eddbd6;
   background-blend-mode: screen;
 }

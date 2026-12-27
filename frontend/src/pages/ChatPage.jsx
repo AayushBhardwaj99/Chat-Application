@@ -15,7 +15,7 @@ import "../styles/conversation.css";
 import "../styles/message-actions.css";
 
 function ChatPage() {
-  const { frameStyle, wallpaper } = useWallpaper();
+  const { frameStyle, wallpaper, chatWallpaper } = useWallpaper();
 
   const getConversations = useChatStore((state) => state.getConversations);
   const getMessages = useChatStore((state) => state.getMessages);
@@ -45,7 +45,8 @@ function ChatPage() {
   }, [getMessages, activeConversationId]);
 
   return (
-    <div className="veyra-workspace" data-backdrop={wallpaper.id} style={frameStyle}>
+    <div className="veyra-workspace" data-backdrop={wallpaper.id} data-chat-wallpaper={chatWallpaper}>
+      <div aria-hidden className="workspace-backdrop" style={frameStyle} />
       <div className="workspace-shell">
         <ChatSidebar searchRef={searchRef} onStartChat={startChat} />
 

@@ -13,7 +13,7 @@ const ChatPage = lazy(() => import("./pages/ChatPage"));
 const AuthPage = lazy(() => import("./pages/AuthPage"));
 
 function App() {
-  const { isSignedIn, isLoaded, getToken } = useAuth();
+  const { isSignedIn, isLoaded, getToken, userId } = useAuth();
 
   // option 1
   // const { checkAuth, isCheckingAuth, clearAuth } = useAuthStore();
@@ -67,8 +67,8 @@ function App() {
   if (!isLoaded || (isSignedIn && isCheckingAuth)) return <PageLoader />;
 
   return (
-    <ThemeProvider>
-      <WallpaperProvider>
+    <ThemeProvider key={userId} userId={userId}>
+      <WallpaperProvider userId={userId}>
         <Suspense fallback={<PageLoader />}>
           <Routes>
             <Route path="/" element={isSignedIn ? <ChatPage /> : <Navigate to={"/auth"} replace />} />

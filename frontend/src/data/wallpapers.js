@@ -1,24 +1,28 @@
 export const WALLPAPER_SECTIONS = [
   { id: "desktop", title: "Desktop" },
   { id: "abstract", title: "Abstract" },
+  { id: "silk", title: "Crimson Silk" },
+  { id: "aurora", title: "Aurora" },
+  { id: "minimal", title: "Minimal" },
+  { id: "nature", title: "Nature" },
 ];
 
 export const WALLPAPERS = [
   {
     id: "crimson-silk",
-    category: "abstract",
+    category: "silk",
     label: "Crimson Silk",
     url: "/wallpapers/crimson-silk-backdrop.webp",
   },
   {
     id: "red-shadow",
-    category: "desktop",
+    category: "minimal",
     label: "Red Shadow",
     url: "/wallpapers/Red-Shadow.png",
   },
   {
     id: "red-forest",
-    category: "desktop",
+    category: "nature",
     label: "Red Forest",
     url: "/wallpapers/Red-forest.jpg",
   },
@@ -30,7 +34,7 @@ export const WALLPAPERS = [
   },
   {
     id: "iceberg",
-    category: "desktop",
+    category: "nature",
     label: "Iceberg",
     url: "/wallpapers/iceberg.jpg",
   },
@@ -48,13 +52,13 @@ export const WALLPAPERS = [
   },
   {
     id: "redwoods",
-    category: "desktop",
+    category: "nature",
     label: "Redwoods",
     url: "/wallpapers/redwoods.jpg",
   },
   {
     id: "utah-evening",
-    category: "desktop",
+    category: "nature",
     label: "Utah Evening",
     url: "/wallpapers/utah-evening.jpg",
   },
@@ -66,7 +70,7 @@ export const WALLPAPERS = [
   },
   {
     id: "iceland-coast",
-    category: "desktop",
+    category: "nature",
     label: "Iceland Coast",
     url: "/wallpapers/iceland-coast.jpg",
   },
@@ -84,25 +88,25 @@ export const WALLPAPERS = [
   },
   {
     id: "radial-yellow",
-    category: "abstract",
+    category: "minimal",
     label: "Radial Yellow",
     url: "/wallpapers/radial-yellow.jpg",
   },
   {
     id: "radial-purple",
-    category: "abstract",
+    category: "aurora",
     label: "Radial Purple",
     url: "/wallpapers/radial-purple.jpg",
   },
   {
     id: "radial-green",
-    category: "abstract",
+    category: "aurora",
     label: "Radial Green",
     url: "/wallpapers/radial-green.jpg",
   },
   {
     id: "radial-blue",
-    category: "abstract",
+    category: "aurora",
     label: "Radial Blue",
     url: "/wallpapers/radial-blue.jpg",
   },
