@@ -2,7 +2,7 @@ import { useWallpaper } from "../context/wallpaper";
 import { useChatStore } from "../store/useChatStore";
 import { useAuthStore } from "../store/useAuthStore";
 import { useSelectedConversation } from "../hooks/useSelectedConversation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import ChatSidebar from "../components/chat/ChatSidebar";
 import { ChatHeader } from "../components/chat/ChatHeader";
 import { MessageList } from "../components/chat/MessageList";
@@ -14,8 +14,44 @@ import "../styles/workspace.css";
 import "../styles/conversation.css";
 import "../styles/message-actions.css";
 
+function WorkspaceBackdrop() {
+  const { frameStyle, wallpaper } = useWallpaper();
+  const [layers, setLayers] = useState([]);
+
+  // Keep the last image visible while the next selection decodes.
+  useEffect(() => {
+    let current = true;
+    function reveal(url) {
+      if (!current) return;
+      setLayers((previous) => {
+        const last = previous.at(-1);
+        return last && last !== url ? [last, url] : [url];
+      });
+    }
+    const image = new Image();
+    image.src = wallpaper.url;
+    image.decode().then(
+      () => reveal(wallpaper.url),
+      () => reveal(wallpaper.thumbnail)
+    );
+    return () => { current = false; };
+  }, [wallpaper]);
+
+  return (
+    <div aria-hidden className="workspace-backdrop" style={frameStyle}>
+      {layers.map((url) => (
+        <div
+          key={url}
+          style={{ backgroundImage: `url("${url}")` }}
+          onTransitionEnd={() => setLayers((stack) => stack.at(-1) === url ? [url] : stack)}
+        />
+      ))}
+    </div>
+  );
+}
+
 function ChatPage() {
-  const { frameStyle, wallpaper, chatWallpaper } = useWallpaper();
+  const { wallpaper, chatWallpaper } = useWallpaper();
 
   const getConversations = useChatStore((state) => state.getConversations);
   const getMessages = useChatStore((state) => state.getMessages);
@@ -46,7 +82,7 @@ function ChatPage() {
 
   return (
     <div className="veyra-workspace" data-backdrop={wallpaper.id} data-chat-wallpaper={chatWallpaper}>
-      <div aria-hidden className="workspace-backdrop" style={frameStyle} />
+      <WorkspaceBackdrop />
       <div className="workspace-shell">
         <ChatSidebar searchRef={searchRef} onStartChat={startChat} />
 

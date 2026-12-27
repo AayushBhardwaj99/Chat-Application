@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { frameStyleFromUrl, getWallpaperById } from "../data/wallpapers";
-import { CHAT_WALLPAPERS, LOOKS } from "../data/appearance";
-import { useTheme } from "./theme";
+import { CHAT_WALLPAPERS } from "../data/appearance";
 import { WallpaperContext } from "./wallpaper";
 
 const STORAGE_KEY = "chat-wallpaper-id";
@@ -12,7 +11,6 @@ function readNumber(key, max) {
 }
 
 export function WallpaperProvider({ children, userId }) {
-  const { theme, themePreset } = useTheme();
   const suffix = userId ? ":" + userId : "";
   const [wallpaperId, setWallpaperId] = useState(() =>
     getWallpaperById(localStorage.getItem(STORAGE_KEY + suffix) ?? localStorage.getItem(STORAGE_KEY)).id
@@ -24,31 +22,24 @@ export function WallpaperProvider({ children, userId }) {
     return CHAT_WALLPAPERS.includes(saved) ? saved : CHAT_WALLPAPERS[0];
   });
 
-  // Derive the active look so manual changes and the header toggle stay in sync.
-  const activeLook = LOOKS.find((look) =>
-    look.theme === theme && look.accent === themePreset &&
-    look.backdrop === wallpaperId && look.chat === chatWallpaper
-  );
-
   useEffect(() => {
     if (!userId) return;
     localStorage.setItem(STORAGE_KEY + suffix, wallpaperId);
     localStorage.setItem("backdrop-dim" + suffix, dim);
     localStorage.setItem("backdrop-blur" + suffix, blur);
     localStorage.setItem("conversation-wallpaper" + suffix, chatWallpaper);
-    localStorage.setItem("appearance-preset" + suffix, activeLook?.name ?? "Custom");
-  }, [userId, suffix, wallpaperId, dim, blur, chatWallpaper, activeLook]);
+  }, [userId, suffix, wallpaperId, dim, blur, chatWallpaper]);
 
   const wallpaper = getWallpaperById(wallpaperId);
   const frameStyle = {
-    ...frameStyleFromUrl(wallpaper.url),
+    ...frameStyleFromUrl(wallpaper.thumbnail),
     filter: `brightness(${100 - dim}%) blur(${blur}px)`,
     inset: -blur * 2,
   };
 
   const value = {
     wallpaperId, setWallpaperId, wallpaper, frameStyle, dim, setDim, blur, setBlur,
-    chatWallpaper, setChatWallpaper, activeLook,
+    chatWallpaper, setChatWallpaper,
   };
   return <WallpaperContext.Provider value={value}>{children}</WallpaperContext.Provider>;
 }

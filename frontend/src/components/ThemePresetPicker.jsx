@@ -4,21 +4,13 @@ import { useState } from "react";
 import { useTheme } from "../context/theme";
 import { useWallpaper } from "../context/wallpaper";
 import { HERO_UI_THEME_PRESETS } from "../data/herouiThemePresets";
-import { CHAT_WALLPAPERS, LOOKS } from "../data/appearance";
-import { getWallpaperById } from "../data/wallpapers";
+import { CHAT_WALLPAPERS } from "../data/appearance";
 import { WallpaperPicker } from "./WallpaperPicker";
 import "../styles/studio.css";
 
 function StudioStyle() {
   const { theme, setTheme, themePreset, setThemePreset } = useTheme();
-  const { activeLook, setWallpaperId, chatWallpaper, setChatWallpaper } = useWallpaper();
-
-  function applyLook(look) {
-    setTheme(look.theme);
-    setThemePreset(look.accent);
-    setWallpaperId(look.backdrop);
-    setChatWallpaper(look.chat);
-  }
+  const { chatWallpaper, setChatWallpaper } = useWallpaper();
 
   return (
     <>
@@ -58,20 +50,6 @@ function StudioStyle() {
           {CHAT_WALLPAPERS.map((name) => (
             <button key={name} aria-pressed={chatWallpaper === name} onClick={() => setChatWallpaper(name)}>
               {name}
-            </button>
-          ))}
-        </div>
-      </section>
-      <section>
-        <h3>Presets <small>{activeLook?.name ?? "Custom"}</small></h3>
-        <div className="studio-grid studio-looks">
-          {LOOKS.map((look) => (
-            <button key={look.name} aria-pressed={activeLook === look} onClick={() => applyLook(look)}>
-              <span style={{ backgroundImage: `url("${getWallpaperById(look.backdrop).url}")` }}>
-                <i data-mode={look.theme} style={{ "--sample": HERO_UI_THEME_PRESETS.find((p) => p.id === look.accent).swatch }} />
-                {activeLook === look && <Check size={14} />}
-              </span>
-              {look.name}
             </button>
           ))}
         </div>
