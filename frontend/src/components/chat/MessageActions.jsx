@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { Copy, ListChecks, LoaderCircle, Trash2, X } from "lucide-react";
 import toast from "react-hot-toast";
 import { useChatStore } from "../../store/useChatStore";
+import { feedback } from "../../store/connections";
 
 export function SelectionToolbar({ count, total, onClose, onAll, onDelete }) {
   const close = useRef(null);
@@ -79,10 +80,11 @@ export function DeleteDialog({ messages, onCancel, onSuccess }) {
     setError("");
     try {
       const deleted = await deleteMessages(messages.map((message) => message.id), scope);
+      if (!deleted) return;
       onSuccess();
       toast.success(deleted === 1 ? "Message deleted." : deleted + " messages deleted.");
     } catch (failure) {
-      setError(failure.response?.data?.message || "Could not delete messages. Check your connection and retry.");
+      setError(feedback(failure, "Could not delete messages. Check your connection and retry."));
       setBusy(false);
     }
   }

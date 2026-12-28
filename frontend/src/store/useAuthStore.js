@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { API_URL, axiosInstance, sessionToken } from "../lib/axios";
+import { useChatStore } from "./useChatStore";
 
+let authRequest = 0;
 
 export const useAuthStore = create((set, get) => ({
   authUser: null,
@@ -9,22 +11,28 @@ export const useAuthStore = create((set, get) => ({
   socket: null,
 
   checkAuth: async () => {
+    const ticket = ++authRequest;
     set({ isCheckingAuth: true });
 
     try {
       const res = await axiosInstance.get("/auth/check");
+      if (ticket !== authRequest) return;
       set({ authUser: res.data });
 
       await get().connectSocket(res.data);
     } catch {
+      if (ticket !== authRequest) return;
+      useChatStore.getState().resetChat();
       get().disconnectSocket();
       set({ authUser: null });
     } finally {
-      set({ isCheckingAuth: false });
+      if (ticket === authRequest) set({ isCheckingAuth: false });
     }
   },
 
   clearAuth: () => {
+    authRequest++;
+    useChatStore.getState().resetChat();
     set({ authUser: null, isCheckingAuth: false, onlineUsers: [] });
     get().disconnectSocket();
   },
@@ -42,13 +50,16 @@ export const useAuthStore = create((set, get) => ({
     set({ socket });
 
     socket.on("getOnlineUsers", (userIds) => {
-      set({ onlineUsers: userIds });
+      if (get().socket === socket) set({ onlineUsers: userIds });
+    });
+    socket.on("disconnect", () => {
+      if (get().socket === socket) set({ onlineUsers: [] });
     });
   },
 
   disconnectSocket: () => {
     const socket = get().socket;
     socket?.disconnect();
-    set({ socket: null });
+    set({ socket: null, onlineUsers: [] });
   },
 }));

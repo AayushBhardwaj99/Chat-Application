@@ -14,9 +14,16 @@ export const axiosInstance = axios.create({
 });
 
 let getAuthToken = null;
+let session = new AbortController();
+let recover;
+const retryAt = new Map();
 
-export function setAuthTokenGetter(getter) {
+export function setAuthTokenGetter(getter, onUnauthorized) {
+  session.abort();
+  retryAt.clear();
+  session = new AbortController();
   getAuthToken = getter;
+  recover = onUnauthorized;
 }
 
 export async function sessionToken() {
@@ -24,10 +31,29 @@ export async function sessionToken() {
 }
 
 axiosInstance.interceptors.request.use(async (config) => {
+  config.signal = session.signal;
+  const remaining = retryAt.get(config.method + config.url) - Date.now();
+  if (remaining > 0) {
+    throw new axios.AxiosError("Rate limited", "ERR_BAD_REQUEST", config, null, {
+      status: 429, headers: { "retry-after": String(Math.ceil(remaining / 1000)) },
+    });
+  }
   const token = await sessionToken();
   if (token) {
     config.headers = config.headers ?? {};
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
+});
+
+axiosInstance.interceptors.response.use(undefined, error => {
+  if (error.response?.status === 429 && !error.config.signal?.aborted) {
+    const retry = error.response.headers?.["retry-after"];
+    const until = /^\d+$/.test(retry) ? Date.now() + Number(retry) * 1000 : Date.parse(retry);
+    if (until > Date.now()) retryAt.set(error.config.method + error.config.url, until);
+  }
+  if (error.response?.status === 401 && !error.config.signal?.aborted && error.config.url !== "/auth/check") {
+    recover?.();
+  }
+  return Promise.reject(error);
 });

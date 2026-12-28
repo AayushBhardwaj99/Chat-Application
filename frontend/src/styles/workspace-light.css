@@ -1,5 +1,5 @@
 /* The Studio is portaled outside the workspace by HeroUI. */
-[data-theme="light"] :is(.veyra-workspace, .appearance-studio) {
+[data-theme="light"] :is(.veyra-workspace, .appearance-studio, .cn-dialog) {
   --v-chat: #f7f4f0;
   --v-shell: #fffefc;
   --v-sidebar: #f2efeb;

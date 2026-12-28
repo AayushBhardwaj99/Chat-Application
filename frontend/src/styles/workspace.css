@@ -1,4 +1,4 @@
-.veyra-workspace {
+.veyra-workspace, .cn-dialog {
   --v-shell: #101014;
   --v-sidebar: #17151a;
   --v-chat: #0e0d11;
@@ -19,6 +19,9 @@
   --v-motion: 180ms;
   --v-ease: cubic-bezier(.2,.75,.25,1);
   --v-shadow: 0 28px 90px #0008, 0 4px 18px #1004094d;
+}
+
+.veyra-workspace {
   display: grid;
   place-items: center;
   height: 100dvh;
@@ -33,7 +36,7 @@
   background-blend-mode: screen;
 }
 
-[data-theme-preset="crimson"] .veyra-workspace {
+[data-theme-preset="crimson"] :is(.veyra-workspace, .cn-dialog) {
   --accent: #bc173b;
   --accent-foreground: #fff;
   --accent-soft: color-mix(in srgb, var(--accent) 14%, var(--v-sidebar));

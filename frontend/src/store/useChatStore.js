@@ -4,6 +4,9 @@ import { persist } from "zustand/middleware";
 import { axiosInstance } from "../lib/axios";
 import toast from "react-hot-toast";
 
+import { connectionsSlice, feedback, maySend } from "./connections";
+
+let account = 0;
 let retryableSend;
 let conversationRequest = 0;
 let historyRequest = 0;
@@ -11,13 +14,20 @@ let historyRequest = 0;
 export const useChatStore = create(
   persist(
     (set, get) => ({
-      users: [],
+      ...connectionsSlice(set, get),
+      resetChat: () => {
+        account++;
+        conversationRequest++;
+        historyRequest++;
+        retryableSend = undefined;
+        get().invalidateConnections();
+        set({ ...useChatStore.getInitialState(), isSoundEnabled: get().isSoundEnabled });
+        toast.remove();
+      },
       conversations: [],
       messages: [],
       unreadByConversation: {},
-      selectedUser: null,
       isConversationsLoading: false,
-      isUsersLoading: false,
       isMessagesLoading: false,
       activeConversationId: null,
       searchQuery: "",
@@ -26,31 +36,15 @@ export const useChatStore = create(
       isSoundEnabled: true,
       isSendingMedia: false,
 
-      getUsers: async () => {
-        set({ isUsersLoading: true });
-        try {
-          const res = await axiosInstance.get("/messages/users");
-          set((state) => ({
-            users: res.data,
-            selectedUser:
-              state.selectedUser && res.data.some((user) => user._id === state.selectedUser._id)
-                ? state.selectedUser
-                : null,
-          }));
-        } catch {
-          toast.error("Could not load people. Check your connection and try again.");
-        } finally {
-          set({ isUsersLoading: false });
-        }
-      },
-
       getConversations: async () => {
         const request = ++conversationRequest;
         set({ isConversationsLoading: true });
         try {
           const res = await axiosInstance.get("/messages/conversations");
-          if (request === conversationRequest) set({ conversations: res.data });
+          if (request === conversationRequest) set({ conversations: res.data, previewsReady: true });
         } catch {
+          if (request !== conversationRequest) return;
+          set({ previewsReady: false });
           toast.error("Could not refresh conversations.", { id: "conversation-refresh" });
         } finally {
           if (request === conversationRequest) set({ isConversationsLoading: false });
@@ -70,26 +64,28 @@ export const useChatStore = create(
           const recent = get().messages.filter((message) => !existing.has(message._id) && !loaded.has(message._id));
           set({ messages: [...res.data, ...recent] });
         } catch (error) {
-          toast.error(error.response?.data?.message || "Failed to load messages");
+          if (request === historyRequest) toast.error(feedback(error, "Failed to load messages"));
         } finally {
           if (request === historyRequest) set({ isMessagesLoading: false });
         }
       },
 
       sendMessage: async (messageData) => {
-        const { selectedUser, composerText } = get();
-        if (!selectedUser) return false;
+        const { activeConversationId: peer, composerText } = get();
+        const owner = account;
+        if (!maySend(get())) return false;
 
         try {
           const file = messageData instanceof FormData ? messageData.get("media") : null;
-          const signature = JSON.stringify([selectedUser._id, messageData.text, file?.name, file?.size, file?.lastModified]);
+          const signature = JSON.stringify([peer, messageData.text, file?.name, file?.size, file?.lastModified]);
           const key = retryableSend?.signature === signature ? retryableSend.key : crypto.randomUUID();
           retryableSend = { signature, key };
-          const res = await axiosInstance.post(`/messages/send/${selectedUser._id}`, messageData, {
+          const res = await axiosInstance.post(`/messages/send/${peer}`, messageData, {
             headers: { "Idempotency-Key": key },
           });
+          if (owner !== account) return false;
           if (retryableSend?.key === key) retryableSend = undefined;
-          if (get().activeConversationId === selectedUser._id) {
+          if (get().activeConversationId === peer) {
             set((state) => ({
               messages: state.messages.some((message) => message._id === res.data._id)
                 ? state.messages
@@ -102,7 +98,18 @@ export const useChatStore = create(
           get().getConversations();
           return true;
         } catch (error) {
-          toast.error(error.response?.data?.message || "Failed to send message", { id: "send-message-error" });
+          if (owner !== account) return false;
+          const status = error.response?.status;
+          const deleted = status === 409 && error.response.data?.message === "This message was already deleted.";
+          if (deleted || status === 403) retryableSend = undefined;
+          if (status === 403) {
+            set({ isSendingMedia: false });
+            get().refresh(true);
+          }
+          let message = feedback(error, "Failed to send message.");
+          if (status === 403) message = "A connection is required to continue chatting.";
+          if (status === 409) message = deleted ? "This message was already deleted." : "Upload in progress. Please wait.";
+          toast.error(message, { id: "send-message-error" });
           return false;
         }
       },
@@ -126,14 +133,18 @@ export const useChatStore = create(
       },
 
       deleteMessages: async (messageIds, scope) => {
+        const owner = account;
         const { data } = await axiosInstance.post("/messages/delete", { messageIds, scope });
+        if (owner !== account) return;
         get().applyDeletion(data);
         return data.messageIds.length;
       },
 
       subscribeToMessages: (socket) => {
         if (!socket) return;
+        const owner = account;
         function receiveMessage(newMessage) {
+          if (owner !== account) return;
           const { activeConversationId, messages, unreadByConversation } = get();
           const senderId = newMessage.senderId;
           if (senderId === activeConversationId) {
@@ -146,9 +157,14 @@ export const useChatStore = create(
           }
           get().getConversations();
         }
-        const { applyDeletion } = get();
+        const applyDeletion = data => {
+          if (owner === account) get().applyDeletion(data);
+        };
+        let connectedOnce = socket.connected;
         function refresh() {
-          get().getConversations();
+          if (owner !== account) return;
+          get().refresh(connectedOnce);
+          connectedOnce = true;
           get().getMessages(get().activeConversationId);
         }
         socket.on("connect", refresh);
@@ -158,11 +174,9 @@ export const useChatStore = create(
           socket.off("connect", refresh);
           socket.off("messagesDeleted", applyDeletion);
           socket.off("newMessage", receiveMessage);
-          set({ unreadByConversation: {} });
+          if (owner === account) set({ unreadByConversation: {} });
         };
       },
-
-      setSelectedUser: (selectedUser) => set({ selectedUser }),
 
       setActiveConversationId: (activeConversationId) => {
         set((state) => {
@@ -171,29 +185,27 @@ export const useChatStore = create(
           return {
             unreadByConversation,
             activeConversationId,
-            selectedUser:
-              state.users.find((user) => user._id === activeConversationId) ||
-              state.conversations.find((user) => user._id === activeConversationId) ||
-              null,
+            composerText: activeConversationId === state.activeConversationId ? state.composerText : "",
             messages: activeConversationId === state.activeConversationId ? state.messages : [],
           };
         });
       },
 
       setSearchQuery: (searchQuery) => set({ searchQuery }),
-      setSidebarTab: (sidebarTab) => set({ sidebarTab }),
+      setSidebarTab: (sidebarTab) => set({ sidebarTab, searchQuery: "" }),
       setComposerText: (composerText) => set({ composerText }),
       setSoundEnabled: (isSoundEnabled) => set({ isSoundEnabled }),
 
       sendTextMessage: async (conversationId) => {
         const messageText = get().composerText.trim();
-        if (!conversationId || !messageText) return false;
+        if (conversationId !== get().activeConversationId || !messageText || !maySend(get())) return false;
 
         return get().sendMessage({ text: messageText });
       },
 
       sendMediaMessage: async ({ conversationId, file }) => {
-        if (!conversationId || !file) return false;
+        if (conversationId !== get().activeConversationId || !file || !maySend(get()) || get().isSendingMedia) return false;
+        const owner = account;
 
         const formData = new FormData();
         formData.append("media", file);
@@ -202,7 +214,7 @@ export const useChatStore = create(
         try {
           return await get().sendMessage(formData);
         } finally {
-          set({ isSendingMedia: false });
+          if (owner === account) set({ isSendingMedia: false });
         }
       },
     }),

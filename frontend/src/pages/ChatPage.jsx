@@ -8,6 +8,8 @@ import { ChatHeader } from "../components/chat/ChatHeader";
 import { MessageList } from "../components/chat/MessageList";
 import { NoConversationPlaceholder } from "../components/chat/NoConversationPlaceholder";
 import { ChatComposer } from "../components/chat/ChatComposer";
+import { ConnectionDialog } from "../components/connections/ConnectionDialog";
+import { ConnectionNotice } from "../components/connections/ConnectionList";
 import "@fontsource-variable/manrope";
 import "@fontsource/instrument-serif/latin-400-italic.css";
 import "../styles/workspace.css";
@@ -16,6 +18,7 @@ import "../styles/message-actions.css";
 import "../styles/workspace-light.css";
 import "../styles/workspace-responsive.css";
 import "../styles/workspace-interactions.css";
+import "../styles/connections.css";
 import { useWorkspaceViewport } from "../hooks/useWorkspaceViewport";
 
 function WorkspaceBackdrop() {
@@ -59,29 +62,37 @@ function ChatPage() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const { wallpaper, chatWallpaper } = useWallpaper();
 
-  const getConversations = useChatStore((state) => state.getConversations);
+  const refresh = useChatStore((state) => state.refresh);
   const getMessages = useChatStore((state) => state.getMessages);
-  const getUsers = useChatStore((state) => state.getUsers);
   const subscribeToMessages = useChatStore((state) => state.subscribeToMessages);
   const socket = useAuthStore((state) => state.socket);
 
-  const { activeConversation, activeConversationId, isLargeScreen } = useSelectedConversation();
+  const { activeConversationId, isLargeScreen, canSend } = useSelectedConversation();
   const searchRef = useRef(null);
   const toggleSidebar = () => setSidebarCollapsed((collapsed) => !collapsed);
 
   function startChat() {
     setSidebarCollapsed(false);
     const chat = useChatStore.getState();
-    chat.setSidebarTab("users");
-    chat.setSearchQuery("");
-    if (sidebarCollapsed) requestAnimationFrame(() => searchRef.current?.focus());
-    else searchRef.current?.focus();
+    chat.openTab("connected");
+    if (chat.connected.ready && !chat.connected.items.length) chat.showDialog("add");
+    else requestAnimationFrame(() => searchRef.current?.focus());
   }
 
   useEffect(() => {
-    getUsers();
-    getConversations();
-  }, [getConversations, getUsers]);
+    let timer;
+    const onFocus = () => {
+      // File pickers return focus before dispatching their change event.
+      clearTimeout(timer);
+      timer = setTimeout(() => refresh(), 120);
+    };
+    refresh();
+    window.addEventListener("focus", onFocus);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [refresh]);
 
   useEffect(() => subscribeToMessages(socket), [socket, subscribeToMessages]);
 
@@ -109,9 +120,12 @@ function ChatPage() {
             </>
           )}
 
-          {activeConversation ? <ChatComposer /> : null}
+          {activeConversationId && (canSend
+            ? <ChatComposer key={"composer-" + activeConversationId} />
+            : <ConnectionNotice peer={activeConversationId} />)}
         </div>
       </div>
+      <ConnectionDialog />
     </div>
   );
 }

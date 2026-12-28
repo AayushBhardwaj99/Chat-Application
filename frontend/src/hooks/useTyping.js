@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuthStore } from "../store/useAuthStore";
+import { useChatStore } from "../store/useChatStore";
+import { maySend } from "../store/connections";
 
 export function useTypingSender(receiverId) {
   const socket = useAuthStore((state) => state.socket);
@@ -8,7 +10,7 @@ export function useTypingSender(receiverId) {
 
   const stop = useCallback(() => {
     clearTimeout(timeout.current);
-    if (lastSent.current && socket?.connected) {
+    if (lastSent.current && socket?.connected && maySend(useChatStore.getState(), receiverId)) {
       socket.volatile.emit("typing", { receiverId, active: false });
     }
     lastSent.current = 0;
@@ -17,7 +19,7 @@ export function useTypingSender(receiverId) {
   useEffect(() => stop, [stop]);
 
   return (active) => {
-    if (!active || !socket?.connected || !receiverId) return stop();
+    if (!active || !socket?.connected || !receiverId || !maySend(useChatStore.getState(), receiverId)) return stop();
     const now = Date.now();
     if (now - lastSent.current > 1200) {
       socket.volatile.emit("typing", { receiverId, active: true });
@@ -49,7 +51,7 @@ export function usePeerTyping(peerId) {
     socket.on("typing", receive);
     socket.on("disconnect", clear);
     return () => {
-      clearTimeout(timeout);
+      clear();
       socket.off("typing", receive);
       socket.off("disconnect", clear);
     };

@@ -11,9 +11,9 @@ export function ChatHeader({ sidebarCollapsed, onToggleSidebar }) {
   const isSoundEnabled = useChatStore((state) => state.isSoundEnabled);
   const setActiveConversationId = useChatStore((state) => state.setActiveConversationId);
   const setSoundEnabled = useChatStore((state) => state.setSoundEnabled);
-  const { activeConversation, activeConversationId, isLargeScreen } = useSelectedConversation();
+  const { activeConversation, activeConversationId, isLargeScreen, canSend } = useSelectedConversation();
   const peer = activeConversation?.peer;
-  const typing = usePeerTyping(activeConversationId);
+  const typing = usePeerTyping(canSend ? activeConversationId : null);
   const soundLabel = isSoundEnabled ? "Mute sounds" : "Enable sounds";
 
   return (
@@ -52,7 +52,7 @@ export function ChatHeader({ sidebarCollapsed, onToggleSidebar }) {
           <div className="min-w-0 flex-1">
             <p className="truncate text-[15px] leading-tight font-semibold">{peer.name}</p>
             <p className="mt-0.5 text-xs leading-tight text-muted" role="status">
-              {typing && peer.isOnline ? (
+              {!canSend ? "Chat history" : typing && peer.isOnline ? (
                 <span className="typing-status">Typing<span aria-hidden="true"><i /><i /><i /></span></span>
               ) : peer.isOnline ? "Online" : "Offline"}
             </p>

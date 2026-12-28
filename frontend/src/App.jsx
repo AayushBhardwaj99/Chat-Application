@@ -34,11 +34,12 @@ function App() {
   useEffect(() => {
     if (!isLoaded) return;
 
-    setAuthTokenGetter(isSignedIn ? getToken : null);
+    clearAuth();
+    setAuthTokenGetter(isSignedIn ? getToken : null, checkAuth);
 
     if (isSignedIn) checkAuth();
-    else clearAuth();
-  }, [checkAuth, clearAuth, getToken, isLoaded, isSignedIn]);
+    return () => setAuthTokenGetter(null);
+  }, [checkAuth, clearAuth, getToken, isLoaded, isSignedIn, userId]);
 
   if (!isLoaded && clerkTimedOut) {
     return (
@@ -58,7 +59,7 @@ function App() {
     );
   }
 
-  if (!isLoaded || (isSignedIn && isCheckingAuth)) return <PageLoader />;
+  if (!isLoaded || (isSignedIn && (isCheckingAuth || (authUser && authUser.clerkId !== userId)))) return <PageLoader />;
 
   if (isSignedIn && !authUser) return (
     <main className="min-h-screen grid place-content-center gap-4 text-center bg-background text-foreground">

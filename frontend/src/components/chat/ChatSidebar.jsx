@@ -1,5 +1,6 @@
 import { UserButton } from "@clerk/react";
-import { Plus, Search, X } from "lucide-react";
+import { Plus, Search, ShieldCheck, X } from "lucide-react";
+import { ConnectionList } from "../connections/ConnectionList";
 import { useSelectedConversation } from "../../hooks/useSelectedConversation";
 import { useAuthStore } from "../../store/useAuthStore";
 import { useChatStore } from "../../store/useChatStore";
@@ -19,11 +20,15 @@ function ChatSidebar({ searchRef, onStartChat }) {
   const unreadByConversation = useChatStore((state) => state.unreadByConversation);
 
   const showChats = sidebarTab === "chats";
-  const contacts = useChatStore((state) => showChats ? state.conversations : state.users);
-  const loading = useChatStore((state) => showChats ? state.isConversationsLoading : state.isUsersLoading);
+  const contacts = useChatStore((state) => state.conversations);
+  const loading = useChatStore((state) => state.isConversationsLoading);
+  const openTab = useChatStore(state => state.openTab);
+  const showDialog = useChatStore(state => state.showDialog);
+  const connectionTab = useChatStore(state => state.connectionTab);
   const query = searchQuery.trim().toLowerCase();
   const results = contacts.filter((user) => user.fullName.toLowerCase().includes(query));
-  const searchLabel = showChats ? "Search conversations" : "Search people";
+  const searchLabel = showChats ? "Search conversations" : "Search connections";
+  const plusLabel = showChats ? "New chat" : "Add a connection";
 
   return (
     <aside
@@ -34,12 +39,12 @@ function ChatSidebar({ searchRef, onStartChat }) {
       <div className="workspace-brand">
         <AppLogo size={30} alt="" />
         <span>{APP_NAME}</span>
-        <button type="button" onClick={onStartChat} aria-label="New chat" title="New chat">
+        <button type="button" onClick={showChats ? onStartChat : () => showDialog("add")} aria-label={plusLabel} title={plusLabel}>
           <Plus size={18} aria-hidden />
         </button>
       </div>
 
-      <div className="workspace-search">
+      {(showChats || connectionTab === "connected") && <div className="workspace-search">
         <Search size={16} aria-hidden />
         <input
           ref={searchRef}
@@ -60,24 +65,24 @@ function ChatSidebar({ searchRef, onStartChat }) {
             <X size={15} aria-hidden />
           </button>
         )}
-      </div>
+      </div>}
 
       <div className="workspace-switch" role="group" aria-label="Contact list">
         <button type="button" aria-pressed={showChats} onClick={() => setSidebarTab("chats")}>
           Chats
         </button>
-        <button type="button" aria-pressed={!showChats} onClick={() => setSidebarTab("users")}>
-          People
+        <button type="button" aria-pressed={!showChats} onClick={() => openTab("connected")}>
+          Connections
         </button>
       </div>
 
-      <div className="workspace-contacts">
+      {!showChats ? <ConnectionList query={query} /> : <div className="workspace-contacts">
         {results.map((user) => (
           <ConversationRow
             key={user._id}
             user={user}
-            preview={showChats ? user.preview : null}
-            isOnline={onlineUsers.includes(user._id)}
+            preview={user.preview}
+            isOnline={user.canSend === true && onlineUsers.includes(user._id)}
             selected={user._id === activeConversationId}
             unread={Boolean(unreadByConversation[user._id]?.length)}
             onSelect={() => setActiveConversationId(user._id)}
@@ -85,17 +90,22 @@ function ChatSidebar({ searchRef, onStartChat }) {
         ))}
         {!results.length && (
           <p role="status" className="p-4 text-center text-[13px] text-muted">
-            {loading ? "Loading…" : query ? "No matches found." : showChats ? "No chats yet." : "No people found."}
+            {loading ? "Loading…" : query ? "No matches found." : "No chats yet."}
           </p>
         )}
-      </div>
+      </div>}
 
       <div className="workspace-profile">
-        <UserButton appearance={{ elements: { avatarBox: "size-9" } }} />
+        <UserButton appearance={{ elements: { avatarBox: "size-9" } }}>
+          <UserButton.MenuItems>
+            <UserButton.Action label="My Veyra ID" labelIcon={<ShieldCheck size={16} />} onClick={() => showDialog("me")} />
+          </UserButton.MenuItems>
+        </UserButton>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">{authUser?.fullName || "My profile"}</p>
           <p className="truncate text-xs text-muted">{authUser?.email}</p>
         </div>
+        <button className="connection-icon" aria-label="My Veyra ID" title="My Veyra ID" onClick={() => showDialog("me")}><ShieldCheck size={18} /></button>
         {!isLargeScreen && !activeConversationId && <ThemePresetPicker />}
       </div>
     </aside>
