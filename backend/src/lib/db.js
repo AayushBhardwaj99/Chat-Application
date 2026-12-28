@@ -1,4 +1,6 @@
 import mongoose from "mongoose";
+import User from "../models/user.model.js";
+import Relationship from "../models/relationship.model.js";
 
 export async function connectDb() {
   try {
@@ -8,6 +10,7 @@ export async function connectDb() {
     }
 
     await mongoose.connect(mongoURI, { serverSelectionTimeoutMS: 10000 });
+    await Promise.all([User.init(), Relationship.init()]);
 
   } catch (error) {
 

@@ -1,5 +1,6 @@
 import express from "express";
 import User from "../models/user.model.js";
+import { provisionUser } from "../lib/provisionUser.js";
 import { verifyWebhook } from "@clerk/backend/webhooks";
 
 const router = express.Router();
@@ -33,11 +34,7 @@ router.post("/", async (req, res) => {
       const fullName =
         [u.first_name, u.last_name].filter(Boolean).join(" ") || u.username || email?.split("@")[0];
 
-      await User.findOneAndUpdate(
-        { clerkId: u.id },
-        { clerkId: u.id, email, fullName, profilePic: u.image_url },
-        { new: true, upsert: true, setDefaultsOnInsert: true },
-      );
+      await provisionUser(u.id, { profile: { email, fullName, profilePic: u.image_url } });
     }
 
     if (evt.type === "user.deleted") {

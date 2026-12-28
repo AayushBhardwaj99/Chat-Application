@@ -97,6 +97,8 @@ test("signed-out requests cannot enter message routes", async t => {
   assert.equal((await fetch(url)).status, 401);
 });
 test("retrying a saved message returns the same ID without another insert", async t => {
+  const { default: User } = await import("../src/models/user.model.js");
+  t.mock.method(User, "exists", async () => true);
   const { sendMessage } = await import("../src/controllers/message.controller.js");
   const key = "442aa429-eb08-4818-90a5-fae80063db71";
   const prior = { _id: carol, senderId: alice, receiverId: bob, text: "hello" };

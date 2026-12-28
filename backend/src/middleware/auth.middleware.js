@@ -1,5 +1,5 @@
 import { clerkClient, getAuth } from "@clerk/express";
-import User from "../models/user.model.js";
+import { provisionUser } from "../lib/provisionUser.js";
 
 export async function protectRoute(req, res, next) {
   try {
@@ -10,9 +10,7 @@ export async function protectRoute(req, res, next) {
       return;
     }
 
-    let user = await User.findOne({ clerkId: userId });
-
-    if (!user) {
+    const loadProfile = async () => {
       const clerkUser = await clerkClient.users.getUser(userId);
       const email = clerkUser.emailAddresses?.[0]?.emailAddress || "";
       const fullName =
@@ -20,21 +18,10 @@ export async function protectRoute(req, res, next) {
         email.split("@")[0] ||
         "User";
 
-      user = await User.findOneAndUpdate(
-        { clerkId: userId },
-        {
-          $setOnInsert: {
-            clerkId: userId,
-            fullName,
-            email,
-            profilePic: clerkUser.imageUrl || "",
-          },
-        },
-        { upsert: true, returnDocument: "after" },
-      );
-    }
+      return { fullName, email, profilePic: clerkUser.imageUrl || "" };
+    };
 
-    req.user = user;
+    req.user = await provisionUser(userId, { loadProfile });
 
     next();
   } catch (error) {
