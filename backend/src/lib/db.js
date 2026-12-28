@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
 import User from "../models/user.model.js";
 import Relationship from "../models/relationship.model.js";
+import Message from "../models/message.model.js";
+import { Window } from "./limits.js";
 
 export async function connectDb() {
   try {
@@ -10,7 +12,7 @@ export async function connectDb() {
     }
 
     await mongoose.connect(mongoURI, { serverSelectionTimeoutMS: 10000 });
-    await Promise.all([User.init(), Relationship.init()]);
+    await Promise.all([User.init(), Relationship.init(), Message.init(), Window.init()]);
 
   } catch (error) {
 

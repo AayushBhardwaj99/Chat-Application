@@ -26,6 +26,9 @@ const relationshipSchema = new mongoose.Schema({
   },
   blockedBy: { type: [userRef], default: [], required: true },
   respondedAt: Date,
+  requestedAt: Date,
+  retryAfter: Date,
+  sendFence: { type: Number, select: false },
 }, { timestamps: true, optimisticConcurrency: true });
 
 relationshipSchema.pre("validate", function () {
@@ -47,15 +50,39 @@ relationshipSchema.index({ memberA: 1, memberB: 1 }, { unique: true });
 relationshipSchema.index({ memberA: 1, status: 1 });
 relationshipSchema.index({ memberB: 1, status: 1 });
 relationshipSchema.index({ requestedBy: 1, status: 1 });
+relationshipSchema.index({ blockedBy: 1 });
 
 const Relationship = mongoose.model("Relationship", relationshipSchema);
 
-export async function canMessage(first, second) {
-  return Boolean(await Relationship.exists({
-    ...canonicalPair(first, second),
-    status: "accepted",
-    blockedBy: { $size: 0 },
-  }));
+export function membership(actor) {
+  return { $or: [{ memberA: actor }, { memberB: actor }] };
+}
+
+export function peerOf(row, actor) {
+  return row.memberA.equals(actor) ? row.memberB : row.memberA;
+}
+
+export const approved = { status: "accepted", blockedBy: { $size: 0 } };
+
+export async function approvedIds(actor) {
+  const rows = await Relationship.find({ ...membership(actor), ...approved }).select("memberA memberB").lean();
+  return rows.map(row => peerOf(row, actor));
+}
+
+export async function approvedRevision(first, second) {
+  if (String(first) === String(second).toLowerCase()) return null;
+  const row = await Relationship.findOne({ ...canonicalPair(first, second), ...approved }).select("__v").lean();
+  return row?.__v ?? null;
+}
+
+export async function canMessage(first, second, session, revision) {
+  if (String(first) === String(second).toLowerCase()) return false;
+  const filter = { ...canonicalPair(first, second), ...approved };
+  if (revision !== undefined) filter.__v = revision;
+  if (!session) return Boolean(await Relationship.exists(filter));
+  // Force write contention with revocation without changing the request revision.
+  const result = await Relationship.updateOne(filter, { $inc: { sendFence: 1 } }, { session, timestamps: false });
+  return result.modifiedCount === 1;
 }
 
 export default Relationship;

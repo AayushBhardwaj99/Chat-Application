@@ -15,6 +15,7 @@ import job from "./src/lib/cron.js";
 import clerkWebhook from "./src/webhooks/clerk.webhooks.js";
 import authRoutes from "./src/routes/auth.route.js";
 import messageRoutes from "./src/routes/message.route.js";
+import connectionRoutes from "./src/routes/connection.route.js";
 import { app, server, io } from "./src/lib/socket.js";
 
 const PORT = process.env.PORT || 3002;
@@ -49,6 +50,7 @@ app.get("/ready", (req, res) => {
 app.use(clerkMiddleware());
 app.use("/api/auth", authRoutes);
 app.use("/api/messages", messageRoutes);
+app.use("/api/connections", connectionRoutes);
 
 // if the public directory exists, serve the static files
 // this is for the production build

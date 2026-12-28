@@ -39,7 +39,12 @@ async function uploadChatMedia(file, extension) {
     folder: "/chat",
   });
 
-  return result.url;
+  return { url: result.url, fileId: result.fileId };
 }
 
-export { presentMedia, uploadChatMedia, hasImageKitConfig };
+export const chatMedia = {
+  upload: uploadChatMedia,
+  discard: fileId => imagekit.files.delete(fileId),
+};
+
+export { presentMedia, hasImageKitConfig };

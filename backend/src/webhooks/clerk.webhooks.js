@@ -1,6 +1,7 @@
 import express from "express";
 import User from "../models/user.model.js";
 import { provisionUser } from "../lib/provisionUser.js";
+import { io } from "../lib/socket.js";
 import { verifyWebhook } from "@clerk/backend/webhooks";
 
 const router = express.Router();
@@ -38,7 +39,10 @@ router.post("/", async (req, res) => {
     }
 
     if (evt.type === "user.deleted") {
-      if (evt.data.id) await User.findOneAndDelete({ clerkId: evt.data.id });
+      if (evt.data.id) {
+        const removed = await User.findOneAndDelete({ clerkId: evt.data.id }).select("_id");
+        if (removed) io.in(String(removed._id)).disconnectSockets(true);
+      }
     }
 
     res.status(200).json({ received: true });

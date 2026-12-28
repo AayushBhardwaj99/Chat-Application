@@ -5,6 +5,7 @@ import {
   getMessages,
   getUsersForSidebar,
   sendMessage,
+  authorizeSend,
 } from "../controllers/message.controller.js";
 import { protectRoute } from "../middleware/auth.middleware.js";
 import { upload } from "../middleware/upload.middleware.js";
@@ -21,6 +22,8 @@ router.get("/users", getUsersForSidebar);
 router.get("/conversations", getConversationsForSidebar);
 router.get("/:id", getMessages);
 router.post("/delete", userLimit(40), deleteMessages);
-router.post("/send/:id", userLimit(90), (req, res, next) => req.is("multipart/form-data") ? uploads(req, res, next) : next(), upload.single("media"), sendMessage);
+router.post("/send/:id", userLimit(90), authorizeSend,
+  (req, res, next) => req.is("multipart/form-data") ? uploads(req, res, next) : next(),
+  upload.single("media"), sendMessage);
 
 export default router;

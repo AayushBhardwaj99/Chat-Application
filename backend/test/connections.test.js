@@ -1,11 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { spawn, execFile } from "node:child_process";
-import { once } from "node:events";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { createInterface } from "node:readline";
+import { execFile } from "node:child_process";
+import { startMongo } from "../test-support/mongo.js";
 import { promisify } from "node:util";
 import mongoose from "mongoose";
 import { generateVeyraId, normalizeVeyraId, withUniqueVeyraId } from "../src/lib/veyraId.js";
@@ -44,26 +40,6 @@ test("canonical pairs reject self, bad identifiers and unrelated block flags", a
   await assert.rejects(new Relationship({ memberA: a, memberB: a }).validate(), /distinct/);
   await assert.rejects(new Relationship({ ...canonicalPair(a, b), blockedBy: [c] }).validate());
 });
-
-async function startMongo(t) {
-  const dir = await mkdtemp(join(tmpdir(), "veyra-test-"));
-  const server = spawn(process.env.MONGOD_PATH, ["--dbpath", dir, "--port", "0", "--bind_ip", "127.0.0.1"],
-    { windowsHide: true });
-  const closed = once(server, "close");
-  t.after(async () => {
-    await mongoose.disconnect();
-    server.kill();
-    await closed;
-    await rm(dir, { recursive: true, force: true, maxRetries: 3 });
-  });
-  const lines = createInterface({ input: server.stdout });
-  for await (const line of lines) {
-    if (!line.includes("Waiting for connections")) continue;
-    const port = JSON.parse(line).attr.port;
-    return `mongodb://127.0.0.1:${port}/veyra_test`;
-  }
-  throw new Error("Temporary mongod did not start");
-}
 
 test("isolated MongoDB", { skip: !process.env.MONGOD_PATH, timeout: 60000 }, async t => {
   const uri = await startMongo(t);
@@ -160,7 +136,7 @@ test("isolated MongoDB", { skip: !process.env.MONGOD_PATH, timeout: 60000 }, asy
     for (const handler of [getUsersForSidebar, getConversationsForSidebar]) {
       let body;
       await handler({ user }, { status() { return this; }, json(value) { body = value; } });
-      assert.ok(body.length);
+      assert.equal(body.length, handler === getUsersForSidebar ? 0 : 1);
       assert.doesNotMatch(JSON.stringify(body), /veyraId|allowConnectionRequests/);
     }
   });

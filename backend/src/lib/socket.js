@@ -3,6 +3,7 @@ import http from "http";
 import { Server } from "socket.io";
 import { verifyToken } from "@clerk/backend";
 import User from "../models/user.model.js";
+import { approvedIds, canMessage } from "../models/relationship.model.js";
 
 const app = express();
 const server = http.createServer(app);
@@ -31,27 +32,68 @@ io.use(async (socket, next) => {
 
 io.engine.on("connection_error", ({ code }) => console.warn(JSON.stringify({ event: "socket_connection_error", code })));
 
-const online = new Set();
-io.on("connection", (socket) => {
+// Each user joins only their authenticated room. Discard in-flight reads
+// when a relationship changes or the user's last tab disconnects.
+const pending = new Map();
+const online = id => io.sockets.adapter.rooms.has(id);
+
+async function refresh(id, notifyPeers = false) {
+  if (!online(id) && !notifyPeers) return;
+  const token = { notify: notifyPeers || pending.get(id)?.notify };
+  pending.set(id, token);
+  try {
+    const peers = (await approvedIds(id)).map(String);
+    if (pending.get(id) !== token) return;
+    if (online(id)) io.to(id).emit("getOnlineUsers", peers.filter(online));
+    if (token.notify) {
+      for (const peer of peers) if (online(peer)) void refresh(peer);
+    }
+  } catch {
+    if (pending.get(id) === token) io.to(id).emit("getOnlineUsers", []);
+  } finally {
+    if (pending.get(id) === token) pending.delete(id);
+  }
+}
+
+const revisions = new Map();
+export function refreshPair(first, second) {
+  for (const id of [String(first), String(second)]) {
+    if (online(id)) {
+      revisions.set(id, Symbol());
+      void refresh(id);
+    } else {
+      pending.delete(id);
+    }
+  }
+}
+
+io.on("connection", socket => {
   const id = socket.data.userId;
+  const firstTab = !online(id);
   socket.join(id);
-  // Closing the transport lets the client reconnect with a fresh Clerk token.
   const expiry = setTimeout(() => socket.conn.close(), socket.data.expiresAt - Date.now());
   let nextTypingAt = 0;
-  socket.on("typing", (event) => {
+  socket.on("typing", async event => {
     const peer = event?.receiverId;
-    if (typeof peer !== "string" || !online.has(peer) || peer === id) return;
-    if (typeof event.active !== "boolean") return;
-    if (Date.now() < nextTypingAt) return;
+    if (typeof peer !== "string" || !/^[a-f0-9]{24}$/.test(peer) || peer === id) return;
+    if (typeof event.active !== "boolean" || Date.now() < nextTypingAt) return;
     nextTypingAt = Date.now() + 100;
-    io.to(peer).volatile.emit("typing", { senderId: id, active: event.active });
+    const revision = revisions.get(id);
+    try {
+      if (!await canMessage(id, peer)) return;
+      if (!socket.connected || Date.now() >= socket.data.expiresAt || revision !== revisions.get(id)) return;
+      io.to(peer).volatile.emit("typing", { senderId: id, active: event.active });
+    } catch {
+      // A failed authorization read suppresses this ephemeral event.
+    }
   });
-  online.add(id);
-  io.emit("getOnlineUsers", [...online]);
+  void refresh(id, firstTab);
   socket.on("disconnect", () => {
     clearTimeout(expiry);
-    if (!io.sockets.adapter.rooms.has(id)) online.delete(id);
-    io.emit("getOnlineUsers", [...online]);
+    if (!online(id)) {
+      revisions.delete(id);
+      void refresh(id, true);
+    }
   });
 });
 

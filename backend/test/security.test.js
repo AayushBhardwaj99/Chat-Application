@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import express from "express";
 import mongoose from "mongoose";
+import Relationship, { approved, canonicalPair } from "../src/models/relationship.model.js";
+import User from "../src/models/user.model.js";
 import { validContent, mediaFormat, userLimit } from "../src/lib/security.js";
 
 process.env.IMAGEKIT_PRIVATE_KEY = "local-fixture";
@@ -68,11 +70,29 @@ test("rate limiting applies per authenticated identity", async t => {
   assert.equal((await fetch(url)).status, 200);
 });
 
+function approvedFixture(t) {
+  const initial = { ...canonicalPair(alice, bob), ...approved };
+  const pair = { ...initial, __v: 1 };
+  t.mock.method(Relationship, "findOne", filter => {
+    assert.deepEqual(filter, initial);
+    return { select: () => ({ lean: async () => ({ __v: 1 }) }) };
+  });
+  t.mock.method(Relationship, "exists", async filter => {
+    assert.deepEqual(filter, pair);
+    return { _id: carol };
+  });
+  t.mock.method(User, "exists", () => ({ session: async () => true }));
+  t.mock.method(mongoose.connection, "transaction", callback => callback({}));
+  t.mock.method(Relationship, "updateOne", async filter => {
+    assert.deepEqual(filter, pair);
+    return { modifiedCount: 1 };
+  });
+}
+
 test("successful sends derive identity from the session and target the recipient room", async t => {
   const { sendMessage } = await import("../src/controllers/message.controller.js");
-  const { default: User } = await import("../src/models/user.model.js");
   const { io } = await import("../src/lib/socket.js");
-  t.mock.method(User, "exists", async () => true);
+  approvedFixture(t);
   t.mock.method(Message.prototype, "save", async function () { return this; });
   let room;
   t.mock.method(io, "to", target => { room = target; return { emit() {} }; });
@@ -97,8 +117,7 @@ test("signed-out requests cannot enter message routes", async t => {
   assert.equal((await fetch(url)).status, 401);
 });
 test("retrying a saved message returns the same ID without another insert", async t => {
-  const { default: User } = await import("../src/models/user.model.js");
-  t.mock.method(User, "exists", async () => true);
+  approvedFixture(t);
   const { sendMessage } = await import("../src/controllers/message.controller.js");
   const key = "442aa429-eb08-4818-90a5-fae80063db71";
   const prior = { _id: carol, senderId: alice, receiverId: bob, text: "hello" };

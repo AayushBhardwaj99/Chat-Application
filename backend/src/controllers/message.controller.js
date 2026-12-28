@@ -1,7 +1,9 @@
 import { validContent, mediaFormat } from "../lib/security.js";
+import { approvedIds, approvedRevision, canMessage } from "../models/relationship.model.js";
+import { Window, transactionsAvailable } from "../lib/limits.js";
 import User from "../models/user.model.js";
 import Message from "../models/message.model.js";
-import { hasImageKitConfig, uploadChatMedia, presentMedia } from "../lib/imagekit.js";
+import { hasImageKitConfig, chatMedia, presentMedia } from "../lib/imagekit.js";
 import { io } from "../lib/socket.js";
 import mongoose from "mongoose";
 
@@ -9,7 +11,7 @@ export async function getUsersForSidebar(req, res) {
   try {
     const loggedInUserId = req.user._id;
 
-    const filteredUsers = await User.find({ _id: { $ne: loggedInUserId } }).select("fullName email profilePic").lean();
+    const filteredUsers = await User.find({ _id: { $in: await approvedIds(loggedInUserId) } }).select("fullName profilePic").lean();
 
     res.status(200).json(filteredUsers);
   } catch (error) {
@@ -22,6 +24,7 @@ export async function getConversationsForSidebar(req, res) {
   try {
     const loggedInUserId = req.user._id;
 
+    const connected = await approvedIds(loggedInUserId);
     const conversations = await Message.aggregate([
       // 1. Keep only the messages I sent or received.
       { $match: { deletedFor: { $ne: loggedInUserId }, $or: [{ senderId: loggedInUserId }, { receiverId: loggedInUserId }] } },
@@ -56,10 +59,18 @@ export async function getConversationsForSidebar(req, res) {
         },
       },
       { $sort: { "preview.createdAt": -1 } },
-      { $lookup: { from: "users", localField: "_id", foreignField: "_id", as: "user" } },
-      { $unwind: "$user" },
-      { $replaceRoot: { newRoot: { $mergeObjects: ["$user", { preview: "$preview" }] } } },
-      { $project: { fullName: 1, email: 1, profilePic: 1, preview: 1 } },
+      { $set: { canSend: { $in: ["$_id", connected] } } },
+      { $lookup: {
+        from: "users", localField: "_id", foreignField: "_id", as: "user",
+        pipeline: [{ $project: { fullName: 1, profilePic: 1 } }],
+      } },
+      { $unwind: { path: "$user", preserveNullAndEmptyArrays: true } },
+      { $set: { canSend: { $and: ["$canSend", { $ne: [{ $type: "$user" }, "missing"] }] } } },
+      { $project: {
+        preview: 1, canSend: 1,
+        fullName: { $cond: ["$canSend", "$user.fullName", "Previous conversation"] },
+        profilePic: { $cond: ["$canSend", "$user.profilePic", ""] },
+      } },
     ]);
 
     res.status(200).json(conversations);
@@ -89,17 +100,31 @@ export async function getMessages(req, res) {
   }
 }
 
+function denied(res) {
+  return res.status(403).json({ message: "An approved connection is required." });
+}
+
+export async function authorizeSend(req, res, next) {
+  req.approvalRevision = await approvedRevision(req.user._id, req.params.id);
+  if (req.approvalRevision === null || !await User.exists({ _id: req.params.id })) return denied(res);
+  if (!transactionsAvailable()) return res.status(503).json({ message: "Messaging unavailable." });
+  next();
+}
+
 export async function sendMessage(req, res) {
+  let upload;
+  let lease;
+  let committed = false;
+  let uncertain = false;
   try {
+    const senderId = req.user._id;
+    const receiverId = req.params.id;
+    const revision = req.approvalRevision ?? await approvedRevision(senderId, receiverId);
+    if (revision === null || !await canMessage(senderId, receiverId, null, revision)) return denied(res);
     const { text } = req.body ?? {};
     if (!validContent(text, req.file)) return res.status(400).json({ message: "Provide an attachment or up to 10,000 characters." });
-    const { id: receiverId } = req.params;
-    const senderId = req.user._id;
-
-    if (!await User.exists({ _id: receiverId })) return res.status(404).json({ message: "Recipient unavailable." });
-
     const requestKey = req.headers?.["idempotency-key"];
-    if (requestKey !== undefined && !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(requestKey)) {
+    if (requestKey !== undefined && !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(requestKey)) {
       return res.status(400).json({ message: "Invalid message request key." });
     }
     const replay = async () => {
@@ -114,46 +139,56 @@ export async function sendMessage(req, res) {
       return true;
     };
     if (requestKey && await replay()) return;
-
-    let imageUrl;
-    let videoUrl;
-
+    const fields = { senderId, receiverId, text, requestKey };
     if (req.file) {
-      if (!hasImageKitConfig()) {
-        return res.status(500).json({ message: "Media upload is not configured" });
-      }
-
+      if (!hasImageKitConfig()) return res.status(503).json({ message: "Media unavailable." });
       const extension = await mediaFormat(req.file);
       if (!extension) return res.status(415).json({ message: "Unsupported or invalid attachment." });
-      const url = await uploadChatMedia(req.file, extension);
-      if (req.file.mimetype.startsWith("video/")) videoUrl = url;
-      else imageUrl = url;
+      if (requestKey) {
+        // Keep concurrent retries from uploading the same file twice.
+        try {
+          lease = await Window.create({
+            _id: ["upload", senderId, receiverId.toLowerCase(), requestKey].join(":"),
+            expiresAt: new Date(Date.now() + 15 * 60000),
+          });
+        } catch (error) {
+          if (error.code !== 11000) throw error;
+          return res.status(409).json({ message: "Upload already in progress." });
+        }
+        if (await replay()) return;
+      }
+      if (!await canMessage(senderId, receiverId, null, revision)) return denied(res);
+      upload = await chatMedia.upload(req.file, extension);
+      fields[req.file.mimetype.startsWith("video/") ? "video" : "image"] = upload.url;
     }
 
-    const newMessage = new Message({
-      senderId,
-      receiverId,
-      text,
-      requestKey,
-      image: imageUrl,
-      video: videoUrl,
-    });
-
+    let saved;
     try {
-      await newMessage.save();
+      saved = await mongoose.connection.transaction(async session => {
+        if (!await canMessage(senderId, receiverId, session, revision)) return null;
+        if (!await User.exists({ _id: receiverId }).session(session)) return null;
+        return new Message(fields).save({ session });
+      });
     } catch (error) {
+      uncertain = Boolean(error.hasErrorLabel?.("UnknownTransactionCommitResult"));
       if (requestKey && error.code === 11000 && await replay()) return;
       throw error;
     }
-
-    const response = presentMedia(newMessage.toObject());
+    if (!saved) return denied(res);
+    committed = true;
+    const response = presentMedia(saved.toObject());
     delete response.requestKey;
-    io.to(String(newMessage.receiverId)).emit("newMessage", response);
-
+    io.to(String(saved.receiverId)).emit("newMessage", response);
     res.status(201).json(response);
-  } catch (error) {
-    console.error(JSON.stringify({ event: "Error in sendMessage" }));
-    res.status(500).json({ message: "Internal server error" });
+  } catch {
+    res.status(503).json({ message: "Could not send message." });
+  } finally {
+    if (upload?.fileId && !committed && !uncertain) {
+      await chatMedia.discard(upload.fileId).catch(() => console.warn("Private upload cleanup failed"));
+    }
+    if (lease && !uncertain) {
+      await Window.deleteOne({ _id: lease._id, expiresAt: lease.expiresAt }).catch(() => console.warn("Upload lease cleanup deferred"));
+    }
   }
 }
 
