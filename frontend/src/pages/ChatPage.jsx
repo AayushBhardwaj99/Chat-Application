@@ -59,7 +59,8 @@ function WorkspaceBackdrop() {
 
 function ChatPage() {
   useWorkspaceViewport();
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const sidebarCollapsed = useChatStore(state => state.sidebarCollapsed);
+  const setSidebarCollapsed = useChatStore(state => state.setSidebarCollapsed);
   const { wallpaper, chatWallpaper } = useWallpaper();
 
   const refresh = useChatStore((state) => state.refresh);
@@ -69,7 +70,7 @@ function ChatPage() {
 
   const { activeConversationId, isLargeScreen, canSend } = useSelectedConversation();
   const searchRef = useRef(null);
-  const toggleSidebar = () => setSidebarCollapsed((collapsed) => !collapsed);
+  const toggleSidebar = () => setSidebarCollapsed(!sidebarCollapsed);
 
   function startChat() {
     setSidebarCollapsed(false);

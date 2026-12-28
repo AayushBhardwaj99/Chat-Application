@@ -4,7 +4,7 @@ import Message from "../models/message.model.js";
 import Relationship, { approved, canonicalPair, membership, peerOf } from "../models/relationship.model.js";
 import { normalizeVeyraId, withUniqueVeyraId } from "../lib/veyraId.js";
 import { consume, transactionsAvailable } from "../lib/limits.js";
-import { refreshPair } from "../lib/socket.js";
+import { connectionsChanged, identityChanged, refreshPair } from "../lib/socket.js";
 
 const unavailable = () => Object.assign(new Error("Unavailable"), { status: 404 });
 const conflict = () => Object.assign(new Error("State changed"), { status: 409 });
@@ -41,14 +41,17 @@ export async function rotate(req, res) {
       { $set: { veyraId } }, { returnDocument: "after" }).select("veyraId allowConnectionRequests -_id").lean();
   });
   if (!updated) throw conflict();
+  identityChanged(current._id);
   res.json(updated);
 }
 
 export async function preferences(req, res) {
   const allowConnectionRequests = only(req.body, "allowConnectionRequests");
   if (typeof allowConnectionRequests !== "boolean") throw invalid();
-  const result = await User.updateOne({ _id: req.user._id }, { $set: { allowConnectionRequests } });
-  if (!result.matchedCount) throw unavailable();
+  const previous = await User.findOneAndUpdate({ _id: req.user._id }, { $set: { allowConnectionRequests } },
+    { returnDocument: "before" }).select("allowConnectionRequests").lean();
+  if (!previous) throw unavailable();
+  if (previous.allowConnectionRequests !== allowConnectionRequests) identityChanged(req.user._id);
   res.json({ allowConnectionRequests });
 }
 
@@ -116,7 +119,7 @@ async function createRequest(actor, veyraId, session) {
   if (!await consume("inbox:" + target._id, 30, 3600, session)) throw unavailable();
   row.set({ status: "pending", requestedBy: actor, requestedAt: new Date(), respondedAt: null, retryAfter: null });
   await row.save({ session });
-  return { status: 201, data: pendingDto(row) };
+  return { status: 201, data: pendingDto(row), recipient: target._id };
 }
 
 export async function requestConnection(req, res) {
@@ -129,6 +132,7 @@ export async function requestConnection(req, res) {
     if (error.code === 11000 && error.keyPattern?.memberA) return run();
     throw error;
   });
+  if (result.status === 201) connectionsChanged(req.user._id, result.recipient);
   res.status(result.status).json(result.data);
 }
 
@@ -169,7 +173,7 @@ export const mutate = action => async (req, res) => {
     if (!Number.isSafeInteger(revision) || revision < 0) throw invalid();
   }
   if (!transactionsAvailable()) return res.status(503).json({ message: "Service unavailable." });
-  const peer = await mongoose.connection.transaction(async session => {
+  const change = await mongoose.connection.transaction(async session => {
     let row;
     if (action === "history") {
       if (actor.equals(id)) throw unavailable();
@@ -187,10 +191,17 @@ export const mutate = action => async (req, res) => {
     const pair = canonicalPair(actor, other);
     if (!row.memberA.equals(pair.memberA)) throw unavailable();
     const wasAccepted = row.status === "accepted";
+    const wasVisible = wasAccepted || row.status === "pending";
+    if (["history", "block"].includes(action) && row.blockedBy.includes(actor)) return null;
     transition(row, actor, action === "history" ? "block" : action, revision);
     await row.save({ session });
-    return wasAccepted !== (row.status === "accepted") ? other : null;
+    return { other, wasVisible, permissionChanged: wasAccepted !== (row.status === "accepted") };
   });
-  if (peer) refreshPair(actor, peer);
+  // Only publish the committed attempt. A neutral block is private to its owner.
+  if (change) {
+    if (change.permissionChanged) refreshPair(actor, change.other);
+    if (change.wasVisible) connectionsChanged(actor, change.other);
+    else connectionsChanged(actor);
+  }
   res.sendStatus(204);
 };

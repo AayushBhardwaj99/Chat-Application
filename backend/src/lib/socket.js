@@ -1,6 +1,7 @@
 import express from "express";
 import http from "http";
 import { Server } from "socket.io";
+import { randomUUID } from "node:crypto";
 import { verifyToken } from "@clerk/backend";
 import User from "../models/user.model.js";
 import { approvedIds, canMessage } from "../models/relationship.model.js";
@@ -13,6 +14,16 @@ const allowedOrigins = (process.env.FRONTEND_URL || "http://localhost:5173")
   .filter(Boolean);
 
 const io = new Server(server, { maxHttpBufferSize: 16384, cors: { origin: allowedOrigins, credentials: true } });
+
+export function connectionsChanged(...members) {
+  for (const member of members) {
+    io.to(String(member)).emit("connections:changed", { eventId: randomUUID() });
+  }
+}
+
+export function identityChanged(owner) {
+  io.to(String(owner)).emit("connections:identity-changed", { eventId: randomUUID() });
+}
 
 io.use(async (socket, next) => {
   try {

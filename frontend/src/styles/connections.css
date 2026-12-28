@@ -154,9 +154,50 @@
   border-radius: 16px;
   border: 1px solid var(--v-edge);
 }
-.cn-code small { text-transform: uppercase; letter-spacing: .09em; font-size: 11px; color: var(--v-highlight); }
+.cn-code > svg { width: min(168px, 44vw, 26dvh); height: auto; border-radius: 10px; }
+.cn-code > span { font-size: 12px; color: var(--v-muted); text-align: center; }
+.cn-code .connection-line { width: min(95%, 292px); }
 .cn-code strong { user-select: all; font-size: clamp(16px, 5.4vw, 23px); font-weight: 800; }
-.cn-code button { border-radius: 24px; background: transparent; }
+.cn-code button:not(.primary) { background: transparent; }
+.cn-code .cn-button { white-space: nowrap; padding-inline: 4px; }
+.cn-divider { display: flex; align-items: center; gap: 12px; color: var(--v-muted); font-size: 12px; text-transform: uppercase; }
+.cn-divider::before, .cn-divider::after { content: ""; height: 1px; flex: 1; background: var(--v-border); }
+.cn-scanner video { width: 100%; max-height: 24dvh; border-radius: 12px; background: black; margin-bottom: 10px; }
+.cn-scanner .cn-button { flex-direction: column; min-height: 74px; font-size: 12px; }
+.cn-scanner svg { color: var(--v-highlight); }
+.cn-scanner p { padding-top: 8px; }
+.cn-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  padding-inline: 4px;
+  border-radius: 10px;
+  margin-left: 3px;
+  font: 800 10px/1 "Manrope Variable", sans-serif;
+  vertical-align: middle;
+  color: white;
+  background: oklch(from var(--v-accent) min(l, .51) c h);
+}
+.workspace-switch button, .cn-tabs button { white-space: nowrap; }
+.cn-tabs button { flex: 1 0 auto; }
+.cn-toast { display: flex; align-items: center; gap: 14px; text-align: left; }
+.cn-toast > svg { color: color-mix(in srgb, var(--accent) 60%, currentColor); }
+[data-theme-preset="crimson"] .cn-toast { --accent: #bc173b; }
+.cn-toast button { display: block; cursor: pointer; padding-block: 5px; font-size: 12px; }
+.cn-toast span button { text-decoration: underline; text-underline-offset: 3px; }
+.cn-toast > button { padding: 8px; }
+@media (768px <= width < 940px) {
+  .workspace-switch button { font-size: 11px; }
+  .cn-badge { margin-left: 1px; min-width: 15px; font-size: 9px; }
+}
+@media (max-height: 670px), (max-width: 390px) {
+  .cn-overlay .cn-dialog { padding: 14px; gap: 8px; }
+  .cn-dialog .modal__header { flex-direction: row; align-items: center; }
+  .cn-dialog .modal__heading { font-size: 18px; padding-right: 22px; }
+  .cn-symbol { width: 32px; height: 32px; border-radius: 10px; }
+  .cn-code { gap: 8px; padding-block: 12px; }
+}
 .cn-option {
   font-size: 13px;
   min-height: 44px;

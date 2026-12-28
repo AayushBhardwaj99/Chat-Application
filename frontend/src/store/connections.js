@@ -1,5 +1,6 @@
 import toast from "react-hot-toast";
 import { axiosInstance as api } from "../lib/axios";
+import { dismissRequest, notifyRequest } from "../components/connections/RequestToast";
 
 const paths = {
   connected: "/connections",
@@ -29,7 +30,7 @@ export function feedback(error, fallback) {
 
 export function maySend(state, id = state.activeConversationId) {
   const { connected, conversations, permissionsPending, previewsReady, revoking } = state;
-  if (!id || permissionsPending || !previewsReady || !connected.ready || revoking) return false;
+  if (!id || state.offline || permissionsPending || !previewsReady || !connected.ready || revoking) return false;
   const preview = conversations.find(item => item._id === id);
   const peer = connected.items.find(item => item.user._id === id);
   if (preview && preview.canSend !== true) return false;
@@ -40,6 +41,7 @@ export function maySend(state, id = state.activeConversationId) {
 export function selectedProfile(state) {
   const id = state.activeConversationId;
   if (!id) return null;
+  if (state.offline || !state.connected.ready || !state.previewsReady) return null;
   const preview = state.conversations.find(item => item._id === id);
   if (preview) return preview;
   return state.connected.items.find(item => item.user._id === id)?.user;
@@ -69,13 +71,118 @@ export function connectionsSlice(set, get) {
   const flights = new Map();
   const actions = new Set();
   let lastRefresh = 0;
+  let timer;
+  let identityTimer;
+  let baseline;
+  let announced;
+  const seen = new Set();
+
+  function reconcileIncoming(items, more) {
+    const keys = new Set(items.map(row => row.id + ":" + row.revision));
+    if (announced && !keys.has(announced)) {
+      dismissRequest();
+      announced = null;
+    }
+    if (baseline && !more && !get().offline) {
+      const fresh = [...keys].find(key => !baseline.has(key));
+      if (fresh) {
+        announced = fresh;
+        const owner = generation;
+        notifyRequest(() => {
+          if (owner !== generation) return;
+          if (window.matchMedia("(width < 768px)").matches) get().setActiveConversationId(null);
+          get().setSidebarCollapsed(false);
+          get().openTab("incoming");
+        });
+      }
+    }
+    baseline = keys;
+  }
+
+  function suspend() {
+    clearTimeout(timer);
+    timer = null;
+    refreshId++;
+    for (const kind of ["connected", "incoming", "outgoing", "blocked"]) flights.delete(kind);
+    get().invalidatePreviews();
+    set(state => ({
+      permissionsPending: true,
+      previewsReady: false,
+      conversations: state.conversations.map(row => ({
+        ...row, fullName: "Previous conversation", profilePic: "", canSend: false,
+      })),
+    }));
+  }
+
+  function clearIdentity() {
+    clearTimeout(identityTimer);
+    identityTimer = null;
+    flights.delete("me");
+    set({ me: emptyPage() });
+  }
+
+  function bindConnections(socket) {
+    const owner = generation;
+    function duplicate(event) {
+      if (generation !== owner || get().offline) return true;
+      const id = event?.eventId;
+      if (!id) return false;
+      if (seen.has(id)) return true;
+      seen.add(id);
+      if (seen.size > 256) seen.delete(seen.values().next().value);
+      return false;
+    }
+    function changed(event) {
+      if (duplicate(event) || timer) return;
+      suspend();
+      timer = setTimeout(() => refresh(true), 140);
+    }
+    function identityChanged(event) {
+      if (duplicate(event) || identityTimer) return;
+      clearIdentity();
+      if (get().dialog?.action === "me" && !actions.has("me")) {
+        set({ me: { ...emptyPage(), loading: true } });
+        identityTimer = setTimeout(() => {
+          identityTimer = null;
+          if (get().dialog?.action === "me" && !actions.has("me")) loadPage("me", false, true);
+        }, 120);
+      }
+    }
+    function disconnect() {
+      if (generation !== owner) return;
+      suspend();
+      clearIdentity();
+      baseline = undefined;
+      dismissRequest();
+      set({ offline: true });
+    }
+    function connect() {
+      if (generation !== owner) return;
+      set({ offline: false });
+      refresh(true);
+    }
+    socket.on("connections:changed", changed);
+    socket.on("connections:identity-changed", identityChanged);
+    socket.on("disconnect", disconnect);
+    socket.on("connect", connect);
+    if (!socket.connected) disconnect();
+    else if (get().offline) connect();
+    return () => {
+      socket.off("connections:changed", changed);
+      socket.off("connections:identity-changed", identityChanged);
+      socket.off("disconnect", disconnect);
+      socket.off("connect", connect);
+      disconnect();
+    };
+  }
 
   function loadPage(kind, more = false, force = false) {
+    if (kind === "me" && get().offline) return;
     if (!force && flights.has(kind)) return flights.get(kind);
     const page = get()[kind];
     if (more && !page.next) return;
     const direction = ["incoming", "outgoing"].includes(kind) ? kind : undefined;
-    set({ [kind]: { ...page, loading: true, error: "" } });
+    set({ [kind]: { ...(kind === "me" ? emptyPage() : page), loading: true, error: "" } });
 
     async function read() {
       let after = more ? page.next : undefined;
@@ -91,8 +198,10 @@ export function connectionsSlice(set, get) {
           for (const item of data.items) rows.set(item.id, item);
           after = data.next;
           // Retain previously loaded pages when refreshing a long list.
-        } while (!more && after && rows.size < page.items.length);
-        set({ [kind]: { ...emptyPage(), items: [...rows.values()], ready: true, next: after } });
+        } while (!more && after && (kind === "incoming" || rows.size < page.items.length));
+        const items = [...rows.values()];
+        if (kind === "incoming") reconcileIncoming(items, more);
+        set({ [kind]: { ...emptyPage(), items, ready: true, next: after } });
       } catch (error) {
         if (flights.get(kind) !== task) return;
         const base = more ? page : emptyPage();
@@ -107,15 +216,18 @@ export function connectionsSlice(set, get) {
   }
 
   async function refresh(force = false, retryConflict = true) {
+    if (get().offline) return;
     if (!force && (get().permissionsPending || Date.now() - lastRefresh < 800)) return;
+    clearTimeout(timer);
+    timer = null;
     lastRefresh = Date.now();
     const ticket = ++refreshId;
     const { sidebarTab, connectionTab, dialog } = get();
     set({ permissionsPending: true, previewsReady: false });
-    const requests = [loadPage("connected", false, force), get().getConversations()];
-    if (sidebarTab === "connections" && connectionTab !== "connected") requests.push(loadPage(connectionTab, false, force));
+    const requests = [loadPage("connected", false, force), loadPage("incoming", false, force), get().getConversations()];
+    if (sidebarTab === "connections" && connectionTab === "outgoing") requests.push(loadPage("outgoing", false, force));
     if (dialog?.action === "blocked") requests.push(loadPage("blocked", false, force));
-    if (dialog?.action === "me" && !actions.has("me")) requests.push(loadPage("me", false, force));
+    if (dialog?.action === "me" && !actions.has("me") && !identityTimer) requests.push(loadPage("me", false, force));
     await Promise.all(requests);
     if (ticket !== refreshId) return;
     const { activeConversationId: id, connected, conversations } = get();
@@ -129,10 +241,7 @@ export function connectionsSlice(set, get) {
   function showDialog(action, row) {
     set({ dialog: action ? { action, row } : null, dialogError: "" });
     if (action === "me" || action === "blocked") loadPage(action);
-    if (!action || action === "add") {
-      flights.delete("me");
-      set({ me: emptyPage() });
-    }
+    if (action !== "me") clearIdentity();
   }
 
   async function perform(action, row) {
@@ -143,23 +252,17 @@ export function connectionsSlice(set, get) {
     const dialog = get().dialog;
     const revoke = ["remove", "block", "history"].includes(action);
     actions.add(key);
-    if (own) flights.delete("me");
+    if (own) clearIdentity();
     set({ busy: [...actions], dialogError: "", ...(revoke && { revoking: true }) });
     try {
-      const { data } = await write(action, row);
+      await write(action, row);
       if (generation !== account) return;
       if (own) {
-        set({ me: { ...get().me, ...data, loading: false, ready: true } });
         if (action === "rotate") set({ dialog: { action: "me" } });
       } else {
         if (dialog === get().dialog && dialog) {
           if (action === "unblock") set({ dialog: { action: "blocked" } });
           else showDialog(null);
-        }
-        const affected = action === "add" || action === "cancel" ? "outgoing" : "incoming";
-        if (["add", "cancel", "accept", "decline"].includes(action)
-            && (get().connectionTab !== affected || get().sidebarTab !== "connections")) {
-          loadPage(affected, false, true);
         }
         await refresh(true);
       }
@@ -174,7 +277,6 @@ export function connectionsSlice(set, get) {
       else toast.error(message);
       if (own) {
         set({ me: emptyPage(), dialog: { action: "me" } });
-        await loadPage("me", false, true);
       } else if (action !== "add" || status === 409) {
         if (dialog === get().dialog && dialog) showDialog(null);
         await refresh(true);
@@ -183,6 +285,7 @@ export function connectionsSlice(set, get) {
       if (generation === account) {
         actions.delete(key);
         set({ busy: [...actions], ...(revoke && { revoking: false }) });
+        if (own && get().dialog?.action === "me") await loadPage("me", false, true);
       }
     }
   }
@@ -191,7 +294,7 @@ export function connectionsSlice(set, get) {
     connected: emptyPage(), incoming: emptyPage(), outgoing: emptyPage(), blocked: emptyPage(), me: emptyPage(),
     busy: [], dialog: null, dialogError: "", connectionTab: "connected",
     permissionsPending: false, previewsReady: false, revoking: false,
-    loadPage, refresh, perform, showDialog,
+    offline: false, bindConnections, loadPage, refresh, perform, showDialog,
     openTab(connectionTab) {
       set({ sidebarTab: "connections", connectionTab, searchQuery: "" });
       refresh(true);
@@ -200,6 +303,11 @@ export function connectionsSlice(set, get) {
       generation++;
       refreshId++;
       lastRefresh = 0;
+      clearTimeout(timer);
+      clearTimeout(identityTimer);
+      timer = identityTimer = null;
+      baseline = announced = undefined;
+      seen.clear();
       flights.clear();
       actions.clear();
     },

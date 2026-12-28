@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { Modal } from "@heroui/react";
-import { ArrowRight, Ban, ChevronRight, Copy, LockKeyhole, RefreshCw, ShieldCheck, UserPlus } from "lucide-react";
+import { ArrowRight, Ban, ChevronRight, Copy, LockKeyhole, RefreshCw, Share2, ShieldCheck, UserPlus } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
+import { CodeScanner } from "./CodeScanner";
+import { normalizeCode, validCode } from "../../lib/connectionCode";
 import { useChatStore } from "../../store/useChatStore";
 import { PageControls } from "./ConnectionList";
 
@@ -13,47 +16,70 @@ const titles = {
 function AddConnection({ busy, close }) {
   const [code, setCode] = useState("");
   const perform = useChatStore(state => state.perform);
-  const valid = /^VY(?:-[0123456789ABCDEFGHJKMNPQRSTVWXYZ]{4}){3}$/.test(code);
+  const valid = validCode(code);
+  const [manual, setManual] = useState(0);
   return (
     <form className="cn-form" onSubmit={event => {
       event.preventDefault();
       if (valid && !busy) perform("add", code);
     }}>
-      <p>Enter a friend's Veyra ID to send them a private connection request.</p>
+      <p>Enter or scan a friend's Veyra ID to send a private connection request.</p>
       <label htmlFor="veyra-code">Veyra ID</label>
       <input id="veyra-code" autoFocus autoComplete="off" autoCorrect="off" spellCheck={false}
         placeholder="VY-XXXX-XXXX-XXXX" value={code} disabled={busy} aria-describedby="code-hint"
-        onChange={event => setCode(event.target.value.trim().replace(/[a-z]/g, letter => letter.toUpperCase()))} />
+        onChange={event => {
+          setManual(value => value + 1);
+          setCode(normalizeCode(event.target.value));
+        }} />
       <small id="code-hint">{code && !valid ? "Use VY-XXXX-XXXX-XXXX with digits and letters except I, L, O and U." :
         <><LockKeyhole size={13} />Messaging unlocks only after they accept.</>}</small>
       <button className="cn-button primary" disabled={!valid || busy}>{busy ? "Sending…" : "Send connection request"} <ArrowRight size={16} /></button>
+      <div className="cn-divider">or</div>
+      <CodeScanner key={manual} onCode={setCode} disabled={busy} />
       <button className="cn-link" type="button" disabled={busy} onClick={close}>Cancel</button>
     </form>
   );
 }
 
-function Identity({ busy }) {
-  const me = useChatStore(state => state.me);
-  const show = useChatStore(state => state.showDialog);
-  const perform = useChatStore(state => state.perform);
-  const [copy, setCopy] = useState(null);
-  async function copyId() {
+function CodeCard({ code }) {
+  const [feedback, setFeedback] = useState("");
+  async function exchange(share) {
+    const { me, dialog, offline } = useChatStore.getState();
+    if (!me.ready || me.veyraId !== code || dialog?.action !== "me" || offline) return;
+    setFeedback("");
+    const text = `Connect with me on Veyra.\n\nMy Veyra ID: ${code}\n\nEnter this code in Add Connection to send me a request.`;
     try {
-      await navigator.clipboard.writeText(me.veyraId);
-      setCopy({ code: me.veyraId, text: "Copied" });
-    } catch {
-      setCopy({ code: me.veyraId, text: "Select the code above to copy it manually." });
+      if (share && navigator.share && (!navigator.canShare || navigator.canShare({ text }))) {
+        await navigator.share({ text });
+        return;
+      }
+      await navigator.clipboard.writeText(code);
+      setFeedback(share ? "Sharing unavailable. ID copied." : "Copied");
+    } catch (error) {
+      if (error.name !== "AbortError") setFeedback("Select the code above to copy it manually.");
     }
   }
+  return <div className="cn-code">
+    <QRCodeSVG value={code} size={168} level="M" marginSize={4} title="My Veyra ID QR code" />
+    <span>Scan to fill in my Veyra ID</span>
+    <strong>{code}</strong>
+    <div className="connection-line">
+      <button className="cn-button" onClick={() => exchange(false)}><Copy size={15} />Copy ID</button>
+      <button className="cn-button primary" onClick={() => exchange(true)}><Share2 size={15} />Share ID</button>
+    </div>
+    {feedback && <span role="status">{feedback}</span>}
+  </div>;
+}
+
+function Identity({ busy }) {
+  const me = useChatStore(state => state.me);
+  const offline = useChatStore(state => state.offline);
+  const show = useChatStore(state => state.showDialog);
+  const perform = useChatStore(state => state.perform);
+  if (offline || busy) return <p role="status">{offline ? "Reconnect to view your ID." : "Updating…"}</p>;
   if (!me.ready) return <PageControls kind="me" />;
   return <>
-    <p>Share this code with people you want to connect with.</p>
-    <div className="cn-code">
-      <small>Your connection code</small>
-      <strong>{me.veyraId}</strong>
-      <button className="cn-button" onClick={copyId}><Copy size={15} />Copy ID</button>
-      {copy?.code === me.veyraId && <span role="status">{copy.text}</span>}
-    </div>
+    <CodeCard code={me.veyraId} />
     <button className="cn-option" role="switch" aria-checked={me.allowConnectionRequests}
       onClick={() => perform("preferences", !me.allowConnectionRequests)} disabled={busy || me.loading}>
       <b>Allow new connection requests</b><span className="cn-switch" />

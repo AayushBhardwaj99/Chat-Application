@@ -1,5 +1,8 @@
 import { after, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
+import { EventEmitter } from "node:events";
+import { setTimeout as pause } from "node:timers/promises";
+import { normalizeCode, validCode } from "../src/lib/connectionCode.js";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
 
@@ -115,4 +118,79 @@ test("stale accept posts only its revision once and refetches", async () => {
   await state().perform("accept", peer);
   assert.deepEqual(requests.filter(url => url.endsWith("/accept")), ["/connections/requests/relationship/accept"]);
   assert.ok(requests.includes("/connections/requests"));
+});
+
+test("socket bursts invalidate immediately, reject late permissions and recover on reconnect", async () => {
+  const socket = Object.assign(new EventEmitter(), { connected: true });
+  state().setActiveConversationId("peer");
+  state().setComposerText("unsent");
+  await state().refresh(true);
+  const cleanup = state().subscribeToMessages(socket);
+  assert.ok(maySend(state()));
+  const late = Promise.withResolvers();
+  let reads = 0;
+  api.defaults.adapter = async ({ url }) => {
+    if (url === "/connections" && ++reads === 1) return late.promise;
+    return { data: url.startsWith("/messages") ? [] : { items: [], next: null } };
+  };
+  socket.emit("connections:changed", { eventId: "second" });
+  assert.equal(maySend(state()), false);
+  await pause(180);
+  socket.emit("connections:changed", { eventId: "first" });
+  socket.emit("connections:changed", { eventId: "first" });
+  late.resolve({ data: page });
+  await pause(180);
+  assert.equal(reads, 2);
+  assert.equal(state().connected.items.length, 0);
+  assert.equal(maySend(state()), false);
+  assert.equal(state().composerText, "unsent");
+  socket.emit("disconnect");
+  api.defaults.adapter = async ({ url }) => ({ data: url.startsWith("/messages") ? [] : page });
+  await state().refresh(true);
+  assert.equal(maySend(state()), false);
+  socket.emit("connect");
+  await pause(20);
+  assert.equal(maySend(state()), true);
+  api.defaults.adapter = async () => { throw new Error("offline"); };
+  await state().refresh(true);
+  assert.equal(maySend(state()), false);
+  cleanup();
+  assert.deepEqual(socket.eventNames(), []);
+});
+
+test("identity invalidation hides old code and never accepts a superseded response", async () => {
+  const socket = Object.assign(new EventEmitter(), { connected: true });
+  const cleanup = state().bindConnections(socket);
+  const late = Promise.withResolvers();
+  let reads = 0;
+  api.defaults.adapter = async () => ++reads === 1 ? late.promise : { data: { veyraId: "new" } };
+  state().showDialog("me");
+  await pause(5);
+  socket.emit("connections:identity-changed", { eventId: "rotation" });
+  assert.equal(state().me.ready, false);
+  await pause(160);
+  late.resolve({ data: { veyraId: "old" } });
+  await pause(5);
+  assert.equal(state().me.veyraId, "new");
+  socket.emit("disconnect");
+  assert.equal(state().me.veyraId, undefined);
+  cleanup();
+});
+
+test("incoming badge data reconciles beyond 50 with overlapping pages", async () => {
+  const rows = Array.from({ length: 54 }, (_, id) => ({ id: String(id), revision: 0 }));
+  api.defaults.adapter = async ({ params }) => ({
+    data: params.after ? { items: rows.slice(49), next: null } : { items: rows.slice(0, 50), next: "49" },
+  });
+  await state().loadPage("incoming");
+  assert.deepEqual(state().incoming.items, rows);
+  assert.equal(state().incoming.next, null);
+});
+
+test("QR text only accepts exact normalized discovery codes", () => {
+  const valid = "VY-K7MX-9P4R-3T8N";
+  assert.ok(validCode(normalizeCode(" " + valid.toLowerCase() + " ")));
+  for (const value of ["https://example.org/" + valid, "ID " + valid, "VY-IIII-1234-5678", valid + "#"]) {
+    assert.equal(validCode(normalizeCode(value)), false);
+  }
 });

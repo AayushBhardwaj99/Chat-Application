@@ -8,6 +8,13 @@ import { ConversationRow } from "../chat/ConversationRow";
 const tabs = { connected: "Connected", incoming: "Incoming", outgoing: "Sent" };
 const dates = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
+export function IncomingBadge() {
+  const count = useChatStore(state => state.incoming.ready && !state.offline ? state.incoming.items.length : 0);
+  return count ? <span className="cn-badge" aria-label={count + " incoming requests"}>
+    {count > 99 ? "99+" : count}
+  </span> : null;
+}
+
 function Options({ row, connected }) {
   const show = useChatStore(state => state.showDialog);
   return (
@@ -92,7 +99,9 @@ export function ConnectionList({ query }) {
     <>
       <div className="cn-tabs" role="group" aria-label="Connections">
         {Object.entries(tabs).map(([key, label]) =>
-          <button key={key} aria-pressed={kind === key} onClick={() => open(key)}>{label}</button>)}
+          <button key={key} aria-pressed={kind === key} onClick={() => open(key)}>
+            {label}{key === "incoming" && <IncomingBadge />}
+          </button>)}
       </div>
       <div key={kind} className="workspace-contacts cn-list" aria-busy={page.loading}>
         {connected && query && page.next && <p className="cn-status">Searching loaded connections</p>}
@@ -117,6 +126,7 @@ export function ConnectionList({ query }) {
 }
 
 export function ConnectionNotice({ peer }) {
+  const offline = useChatStore(state => state.offline);
   const show = useChatStore(state => state.showDialog);
   const pending = useChatStore(state => state.permissionsPending || state.revoking);
   const history = useChatStore(state => state.conversations.some(user => user._id === peer));
@@ -125,7 +135,7 @@ export function ConnectionNotice({ peer }) {
   const refresh = useChatStore(state => state.refresh);
   return (
     <footer className="cn-notice">
-      <span role="status">{pending ? "Checking connection…" : failed ? "Could not verify connection." : "A connection is required to continue chatting."}</span>
+      <span role="status">{offline ? "Reconnecting…" : pending ? "Checking connection…" : failed ? "Could not verify connection." : "A connection is required to continue chatting."}</span>
       {!pending && (failed ? <button onClick={() => refresh(true)}>Retry</button> : <>
         <button onClick={() => show("add")}>Add a connection</button>
         {history && <button aria-label="Block user" onClick={() => relationship ? show("block", relationship) : show("history", { id: peer })}><Ban size={16} /></button>}

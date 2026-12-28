@@ -358,6 +358,73 @@ test("private connections on a MongoDB replica set", { skip: !process.env.MONGOD
     assert.match((await call("b", "messages/" + a.id)).data[0].image, /ik.imagekit.io/);
   });
 
+  await t.test("post-commit invalidations stay in participant rooms and omit private state", async t => {
+    await reset();
+    const frontend = createRequire(new URL("../../frontend/package.json", import.meta.url));
+    const { io: client } = frontend("socket.io-client");
+    const sockets = ["a", "b", "b", "c"].map(token => {
+      const socket = client(base, { transports: ["websocket"], auth: { token }, forceNew: true });
+      socket.events = [];
+      socket.onAny((name, payload) => {
+        if (name.startsWith("connections:")) socket.events.push({ name, payload });
+      });
+      return socket;
+    });
+    t.after(() => sockets.forEach(socket => socket.disconnect()));
+    await Promise.all(sockets.map(socket => once(socket, "connect")));
+    const [alice, bob, tab, other] = sockets;
+    const counts = () => sockets.map(socket => socket.events.length);
+    await request("c", generateVeyraId());
+    const original = Relationship.prototype.save;
+    const failure = t.mock.method(Relationship.prototype, "save", async function (options) {
+      await original.call(this, options);
+      throw new Error("Simulated rollback");
+    });
+    assert.equal((await request("a", b.veyraId)).status, 503);
+    failure.mock.restore();
+    assert.equal(await Relationship.countDocuments(), 0);
+    await pause(60);
+    assert.deepEqual(counts(), [0, 0, 0, 0]);
+    let attempts = 0;
+    const retry = t.mock.method(Relationship.prototype, "save", async function (options) {
+      const result = await original.call(this, options);
+      if (++attempts === 1) {
+        const error = new mongoose.mongo.MongoError("Simulated transaction conflict");
+        error.addErrorLabel("TransientTransactionError");
+        throw error;
+      }
+      return result;
+    });
+    const pending = await request("a", b.veyraId);
+    retry.mock.restore();
+    assert.equal(attempts, 2);
+    assert.equal(pending.status, 201);
+    assert.equal((await request("a", b.veyraId)).status, 200);
+    await waitFor(() => tab.events.length > 0);
+    assert.deepEqual(counts(), [1, 1, 1, 0]);
+    assert.equal((await act("b", pending.data, "accept")).status, 204);
+    assert.equal((await change("a", pending.data.id, "block")).status, 204);
+    assert.equal((await change("a", pending.data.id, "unblock")).status, 204);
+    await Message.create({ senderId: a._id, receiverId: b._id, text: "history" });
+    assert.equal((await call("a", "connections/history/" + b.id + "/block", {})).status, 204);
+    await rotate();
+    await pref(false);
+    await waitFor(() => tab.events.length >= 5 && bob.events.length >= 5 && alice.events.length >= 5);
+    assert.deepEqual(counts(), [5, 5, 5, 0]);
+    assert.ok(alice.events.every(event => event.name === "connections:changed"));
+    assert.equal(other.events.length, 0);
+    for (const socket of [bob, tab]) {
+      assert.deepEqual(socket.events.map(event => event.name), [
+        "connections:changed", "connections:changed", "connections:changed",
+        "connections:identity-changed", "connections:identity-changed",
+      ]);
+    }
+    for (const { payload } of sockets.flatMap(socket => socket.events)) {
+      assert.deepEqual(Object.keys(payload), ["eventId"]);
+      assert.match(payload.eventId, /^[a-f\d-]{36}$/);
+    }
+  });
+
   await t.test("authenticated sockets isolate rooms, presence, typing and delivery across tabs and reconnects", async () => {
     await reset();
     const frontend = createRequire(new URL("../../frontend/package.json", import.meta.url));

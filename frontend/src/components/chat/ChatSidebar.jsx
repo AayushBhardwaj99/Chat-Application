@@ -1,6 +1,6 @@
 import { UserButton } from "@clerk/react";
 import { Plus, Search, ShieldCheck, X } from "lucide-react";
-import { ConnectionList } from "../connections/ConnectionList";
+import { ConnectionList, IncomingBadge } from "../connections/ConnectionList";
 import { useSelectedConversation } from "../../hooks/useSelectedConversation";
 import { useAuthStore } from "../../store/useAuthStore";
 import { useChatStore } from "../../store/useChatStore";
@@ -72,7 +72,7 @@ function ChatSidebar({ searchRef, onStartChat }) {
           Chats
         </button>
         <button type="button" aria-pressed={!showChats} onClick={() => openTab("connected")}>
-          Connections
+          Connections <IncomingBadge />
         </button>
       </div>
 

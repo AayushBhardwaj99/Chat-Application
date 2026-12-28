@@ -32,10 +32,17 @@ export const useChatStore = create(
       activeConversationId: null,
       searchQuery: "",
       sidebarTab: "chats",
+      sidebarCollapsed: false,
+      setSidebarCollapsed: sidebarCollapsed => set({ sidebarCollapsed }),
       composerText: "",
+      drafts: {},
       isSoundEnabled: true,
       isSendingMedia: false,
 
+      invalidatePreviews: () => {
+        conversationRequest++;
+        set({ isConversationsLoading: false });
+      },
       getConversations: async () => {
         const request = ++conversationRequest;
         set({ isConversationsLoading: true });
@@ -94,6 +101,10 @@ export const useChatStore = create(
                 ? ""
                 : state.composerText,
             }));
+          } else if (messageData.text && get().drafts[peer] === composerText) {
+            const drafts = { ...get().drafts };
+            delete drafts[peer];
+            set({ drafts });
           }
           get().getConversations();
           return true;
@@ -160,17 +171,16 @@ export const useChatStore = create(
         const applyDeletion = data => {
           if (owner === account) get().applyDeletion(data);
         };
-        let connectedOnce = socket.connected;
+        const unbind = get().bindConnections(socket);
         function refresh() {
           if (owner !== account) return;
-          get().refresh(connectedOnce);
-          connectedOnce = true;
           get().getMessages(get().activeConversationId);
         }
         socket.on("connect", refresh);
         socket.on("messagesDeleted", applyDeletion);
         socket.on("newMessage", receiveMessage);
         return () => {
+          unbind();
           socket.off("connect", refresh);
           socket.off("messagesDeleted", applyDeletion);
           socket.off("newMessage", receiveMessage);
@@ -182,10 +192,15 @@ export const useChatStore = create(
         set((state) => {
           const unreadByConversation = { ...state.unreadByConversation };
           delete unreadByConversation[activeConversationId];
+          const drafts = { ...state.drafts };
+          if (state.activeConversationId && state.composerText) drafts[state.activeConversationId] = state.composerText;
+          const composerText = drafts[activeConversationId] ?? "";
+          delete drafts[activeConversationId];
           return {
             unreadByConversation,
             activeConversationId,
-            composerText: activeConversationId === state.activeConversationId ? state.composerText : "",
+            drafts,
+            composerText,
             messages: activeConversationId === state.activeConversationId ? state.messages : [],
           };
         });
