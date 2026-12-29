@@ -62,6 +62,32 @@ test("account reset discards delayed code, peer, messages and draft", async () =
   assert.deepEqual(state().messages, []);
 });
 
+test("account switch drops in-flight media, request and old socket callbacks", async () => {
+  const socket = Object.assign(new EventEmitter(), { connected: true });
+  const cleanup = state().subscribeToMessages(socket);
+  state().setActiveConversationId("peer");
+  await state().refresh(true);
+  const pending = Promise.withResolvers();
+  let writes = 0;
+  api.defaults.adapter = async () => { writes++; return pending.promise; };
+  const upload = state().sendMediaMessage({conversationId:"peer",file:new File(["fixture"],"test.png")});
+  const request = state().perform("add","fixture");
+  await pause(10);
+  assert.equal(writes,2);
+  state().resetChat();
+  socket.emit("newMessage", {senderId:"peer",_id:"old"});
+  socket.emit("connections:changed",{eventId:"old"});
+  cleanup();
+  pending.resolve({data:{_id:"old"}});
+  assert.equal(await upload,false);
+  await request;
+  assert.deepEqual(state().messages,[]);
+  assert.deepEqual(state().unreadByConversation,{});
+  assert.equal(state().isSendingMedia,false);
+  assert.deepEqual(state().busy,[]);
+  assert.deepEqual(socket.eventNames(),[]);
+});
+
 test("old page cannot override newer authorization", async () => {
   const late = Promise.withResolvers();
   let count = 0;
@@ -185,6 +211,50 @@ test("incoming badge data reconciles beyond 50 with overlapping pages", async ()
   await state().loadPage("incoming");
   assert.deepEqual(state().incoming.items, rows);
   assert.equal(state().incoming.next, null);
+});
+
+test("idle connected tab reconciles a silent revocation and cleans up its timer", async t => {
+  t.mock.timers.enable({ apis: ["Date", "setInterval"], now: Date.now() });
+  const socket = Object.assign(new EventEmitter(), { connected: true });
+  const cleanup = state().bindConnections(socket);
+  state().setActiveConversationId("peer");
+  await state().refresh(true);
+  let reads = 0;
+  api.defaults.adapter = async ({url}) => {
+    reads++;
+    return { data: url.startsWith("/messages") ? [] : { items: [], next: null } };
+  };
+  t.mock.timers.tick(59999);
+  assert.ok(maySend(state()));
+  t.mock.timers.tick(1);
+  await pause(10);
+  assert.equal(maySend(state()), false);
+  cleanup();
+  t.mock.timers.tick(120000);
+  await pause(10);
+  assert.equal(reads, 3);
+  assert.deepEqual(socket.eventNames(), []);
+});
+
+test("large queues stop at 99+, allow explicit paging and recover after 429", async t => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  const rows = Array.from({ length: 1000 }, (_, id) => ({ id: String(id), revision: 0 }));
+  let reads = 0;
+  api.defaults.adapter = async config => {
+    if (++reads === 1) throw { config, response: {status:429, headers:{"retry-after":"10"}} };
+    const start = Number(config.params.after ?? 0);
+    return { data: { items: rows.slice(start, start + 50), next: String(start + 50) } };
+  };
+  await state().loadPage("incoming");
+  await state().loadPage("incoming");
+  assert.equal(reads, 1);
+  assert.equal(state().incoming.ready, false);
+  t.mock.timers.tick(10001);
+  await state().loadPage("incoming");
+  assert.equal(reads, 3);
+  assert.equal(state().incoming.items.length, 100);
+  await state().loadPage("incoming", true);
+  assert.equal(state().incoming.items.length, 150);
 });
 
 test("QR text only accepts exact normalized discovery codes", () => {

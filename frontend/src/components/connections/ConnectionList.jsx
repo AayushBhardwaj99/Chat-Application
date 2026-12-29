@@ -10,7 +10,7 @@ const dates = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyl
 
 export function IncomingBadge() {
   const count = useChatStore(state => state.incoming.ready && !state.offline ? state.incoming.items.length : 0);
-  return count ? <span className="cn-badge" aria-label={count + " incoming requests"}>
+  return count ? <span className="cn-badge" aria-label={(count > 99 ? "100 or more" : count) + " incoming requests"}>
     {count > 99 ? "99+" : count}
   </span> : null;
 }

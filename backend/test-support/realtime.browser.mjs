@@ -13,7 +13,9 @@ import Relationship from "../src/models/relationship.model.js";
 import { Window } from "../src/lib/limits.js";
 import { generateVeyraId } from "../src/lib/veyraId.js";
 
-const { chromium } = createRequire(import.meta.url)("playwright");
+const { chromium, firefox, webkit } = createRequire(import.meta.url)(
+  process.env.VEYRA_MATRIX === "1" ? "playwright-core" : "playwright"
+);
 const frontend = createRequire(resolve("frontend/package.json"));
 const { createServer } = frontend("vite");
 const clerk = `
@@ -25,7 +27,9 @@ const clerk = `
   }
 `;
 
-test("isolated Veyra connections in Chrome", { timeout: 180000 }, async t => {
+const channel = process.env.VEYRA_BROWSER === "msedge" ? "msedge" : "chrome";
+// Includes cold compiler startup, four tabs, QR conversions and 38 appearance choices.
+test("isolated Veyra connections in " + (process.env.VEYRA_MATRIX === "1" ? "browser matrix" : channel), { timeout: 360000 }, async t => {
   assert.ok(process.env.MONGOD_PATH);
   const cleanup = [];
   const resources = { after: close => cleanup.unshift(close) };
@@ -49,6 +53,11 @@ test("isolated Veyra connections in Chrome", { timeout: 180000 }, async t => {
     },
   });
   const { app, server, io } = await import("../src/lib/socket.js");
+  const { chatMedia } = await import("../src/lib/imagekit.js");
+  t.mock.method(chatMedia, "upload", async (_file, ext) => ({
+    url: "https://ik.imagekit.io/test/fixture." + ext, fileId: "fixture",
+  }));
+  t.mock.method(chatMedia, "discard", async () => {});
   app.use(cors({ origin, credentials: true }), express.json());
   app.use("/api/auth", (await import("../src/routes/auth.route.js")).default);
   app.use("/api/messages", (await import("../src/routes/message.route.js")).default);
@@ -66,21 +75,62 @@ test("isolated Veyra connections in Chrome", { timeout: 180000 }, async t => {
   });
   await vite.listen();
   resources.after(() => vite.close());
-  const browser = await chromium.launch({ channel: "chrome", headless: true });
+  if (process.env.VEYRA_MATRIX === "1") {
+    for (const [engine, options] of [[chromium,{channel:"msedge"}],
+      [firefox,{executablePath:process.env.VEYRA_FIREFOX}],
+      [webkit,{executablePath:process.env.VEYRA_WEBKIT}]]) {
+      await t.test(options.channel ?? engine.name(), async () => {
+        const client = await engine.launch({ ...options, headless:true });
+        try {
+          console.log(options.channel ?? engine.name(),client.version());
+          const page = await client.newPage({viewport:{width:320,height:640}, reducedMotion:"reduce"});
+          await page.route("**/*", route => [origin,api].includes(new URL(route.request().url()).origin)
+            ? route.continue() : route.abort());
+          await page.addInitScript(() => { window.testAccount = "a"; });
+          await page.goto(origin,{timeout:60000});
+          const trigger = page.getByRole("button",{name:"My Veyra ID",exact:true}).first();
+          await trigger.focus();
+          await page.keyboard.press("Enter");
+          await page.locator(".cn-code > svg").waitFor();
+          assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+          await page.keyboard.press("Escape");
+          await page.getByRole("dialog").waitFor({state:"hidden"});
+          await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "My Veyra ID" ||
+            document.activeElement?.textContent.trim() === "My Veyra ID", null, { timeout:3000 });
+          await page.setViewportSize({width:1366,height:768});
+          await page.getByRole("button",{name:"Connections",exact:true}).click();
+          await page.getByRole("button",{name:"Add a connection",exact:true}).first().click();
+          await page.locator("#veyra-code").waitFor();
+          assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        } finally {
+          await client.close();
+        }
+      });
+    }
+    return;
+  }
+  const browser = await chromium.launch({ channel, headless: true });
+  console.log(channel, browser.version());
   resources.after(() => browser.close());
-  const context = await browser.newContext({ viewport: { width: 1280, height: 800 },
-    permissions: ["clipboard-read", "clipboard-write"], colorScheme: "dark", reducedMotion: "reduce" });
-  await context.route("**/*", route => {
-    const url = new URL(route.request().url());
-    return [origin, api].includes(url.origin) ? route.continue() : route.abort();
-  });
+  async function isolatedContext() {
+    const profile = await browser.newContext({ viewport: { width: 1280, height: 800 },
+      permissions: ["clipboard-read", "clipboard-write"], colorScheme: "dark", reducedMotion: "reduce" });
+    await profile.route("**/*", route => {
+      const url = new URL(route.request().url());
+      return [origin, api].includes(url.origin) ? route.continue() : route.abort();
+    });
+    return profile;
+  }
+  const context = await isolatedContext();
   const errors = [];
   async function open(actor) {
-    const page = await context.newPage();
+    const profile = actor === "b" ? context : await isolatedContext();
+    const page = await profile.newPage();
     page.setDefaultTimeout(10000);
     page.on("pageerror", error => errors.push(error.name));
     await page.addInitScript(value => { window.testAccount = value; }, actor);
-    await page.goto(origin);
+    // Cold Vite transforms can take longer than an individual UI interaction.
+    await page.goto(origin, { timeout: 60000 });
     await page.waitForFunction(async () => {
       const { useChatStore } = await import("/src/store/useChatStore.js");
       const state = useChatStore.getState();
@@ -157,6 +207,20 @@ test("isolated Veyra connections in Chrome", { timeout: 180000 }, async t => {
   await click(b, "Share ID");
   await text(b, "Sharing unavailable. ID copied.").waitFor();
   assert.ok(await b.evaluate(async id => await navigator.clipboard.readText() === id, current));
+  await b.evaluate(() => { navigator.share = async () => { throw Error(); }; });
+  await click(b, "Share ID");
+  await b.getByText(/copy it manually/).waitFor();
+  await b.evaluate(() => { navigator.clipboard.writeText = async () => { throw Error(); }; });
+  await click(b, "Copy ID");
+  await b.getByText(/copy it manually/).waitFor();
+  for (const [width,height] of [[320,640],[390,844],[768,1024],[1366,768],[1440,900],[1920,1080]]) {
+    await b.setViewportSize({width,height});
+    await b.keyboard.press("Tab");
+    assert.ok(await dialog(b).evaluate(el => el.contains(document.activeElement) &&
+      document.documentElement.scrollWidth <= innerWidth && el.scrollWidth <= el.clientWidth + 1 &&
+      el.getBoundingClientRect().height <= innerHeight + 1), "identity dialog at " + width);
+  }
+  await b.setViewportSize({width:1280,height:800});
   await b.keyboard.press("Escape");
   console.log("Owner rotation, preferences, sharing and cancellation passed");
 
@@ -174,6 +238,48 @@ test("isolated Veyra connections in Chrome", { timeout: 180000 }, async t => {
   await upload(invalid);
   await a.getByText(/single QR code/).waitFor();
   assert.equal(await input.inputValue(), "");
+  const large = Buffer.from(png);
+  large.writeUInt32BE(1000000,16);
+  await a.evaluate(() => {
+    const create = window.createImageBitmap;
+    window.bitmaps = 0;
+    window.createImageBitmap = (...args) => { window.bitmaps++; return create(...args); };
+  });
+  await upload(large);
+  await a.getByText(/24 megapixels/).waitFor();
+  assert.equal(await a.evaluate(() => window.bitmaps), 0);
+  const variants = await a.evaluate(async data => {
+    const img = new Image();
+    img.src = "data:image/png;base64," + data;
+    await img.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 240;
+    const ctx = canvas.getContext("2d");
+    ctx.translate(240, 0);
+    ctx.rotate(Math.PI/2);
+    ctx.drawImage(img,0,0,240,240);
+    const encode = type => canvas.toDataURL(type).split(",")[1];
+    const jpeg = encode("image/jpeg"), webp = encode("image/webp");
+    ctx.filter = "blur(18px)";
+    ctx.drawImage(img,0,0,240,240);
+    const blurred = encode("image/png");
+    canvas.width = 480;
+    for (const x of [0,240]) ctx.drawImage(img,x,0,240,240);
+    return {jpeg,webp,blurred,double:encode("image/png")};
+  }, png.toString("base64"));
+  for (const ext of ["jpeg","webp"]) {
+    const start = performance.now();
+    await image.setInputFiles({name:"test."+ext, mimeType:"image/"+ext, buffer:Buffer.from(variants[ext],"base64")});
+    await a.getByText(/ID filled in/).waitFor();
+    assert.ok(await input.inputValue() === current);
+    console.log(ext, "import ms", Math.round(performance.now()-start));
+    await input.fill("");
+  }
+  for (const kind of ["blurred","double"]) {
+    await upload(Buffer.from(variants[kind],"base64"));
+    await a.getByText(/No QR code found|single QR code/).waitFor();
+    assert.ok(await input.inputValue() === "");
+  }
   await upload(png);
   await a.getByText(/ID filled in/).waitFor();
   assert.ok(await input.inputValue() === current);
@@ -184,6 +290,23 @@ test("isolated Veyra connections in Chrome", { timeout: 180000 }, async t => {
   });
   await click(a, "Scan QR code");
   await a.getByText(/permission denied/).waitFor();
+  await a.evaluate(() => { navigator.mediaDevices.getUserMedia = undefined; });
+  await click(a, "Scan QR code");
+  await a.getByText(/Camera unavailable/).waitFor();
+  await a.evaluate(() => {
+    navigator.mediaDevices.getUserMedia = () => new Promise(resolve => {
+      window.grant = () => {
+        const stream = document.createElement("canvas").captureStream();
+        window.lateTrack = stream.getVideoTracks()[0];
+        resolve(stream);
+      };
+    });
+  });
+  await click(a, "Scan QR code");
+  await a.waitForFunction(() => !!window.grant);
+  await click(a, "Stop camera");
+  await a.evaluate(() => window.grant());
+  await a.waitForFunction(() => window.lateTrack.readyState === "ended");
   await a.evaluate(async data => {
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 480;
@@ -228,6 +351,11 @@ test("isolated Veyra connections in Chrome", { timeout: 180000 }, async t => {
   await composer(a).press("Enter");
   await text(a, "Hello Sam").waitFor();
   await composer(a).fill("Keep this draft");
+  await a.setViewportSize({width:390,height:844});
+  await click(a, "Back to chats");
+  await a.locator(".cn-peer .workspace-contact").click();
+  await composer(a).waitFor();
+  await a.setViewportSize({width:1280,height:800});
   await click(b, "Connected");
   await click(b, "Actions for Avery");
   await b.getByRole("menuitem", { name: "Remove connection" }).click();
@@ -244,6 +372,26 @@ test("isolated Veyra connections in Chrome", { timeout: 180000 }, async t => {
   await composer(a).waitFor();
   assert.equal(await composer(a).inputValue(), "Keep this draft");
   assert.equal(await Message.countDocuments(), 1);
+  const videoStatus = await a.evaluate(async api => {
+    const canvas = document.createElement("canvas");
+    const stream = canvas.captureStream(10);
+    const recorder = new MediaRecorder(stream,{mimeType:"video/webm"});
+    const clip = new Promise(resolve => { recorder.ondataavailable = event => resolve(event.data); });
+    recorder.start();
+    canvas.getContext("2d").fillRect(0,0,100,100);
+    await new Promise(resolve => setTimeout(resolve,300));
+    recorder.stop();
+    const blob = await clip;
+    stream.getTracks().forEach(track => track.stop());
+    const media = new FormData();
+    media.append("media",blob,"clip.webm");
+    const {useChatStore} = await import("/src/store/useChatStore.js");
+    const peer = useChatStore.getState().activeConversationId;
+    const response = await fetch(api+"/api/messages/send/"+peer,{method:"POST",body:media,headers:{authorization:"Bearer a"}});
+    return response.status;
+  },api);
+  assert.equal(videoStatus,201);
+  assert.equal(await Message.countDocuments({video:{$exists:true}}),1);
   await click(b, "Connected");
   await click(b, "Actions for Avery");
   await b.getByRole("menuitem", { name: "Block user" }).click();
@@ -299,6 +447,75 @@ test("isolated Veyra connections in Chrome", { timeout: 180000 }, async t => {
   });
   assert.equal(await code(tab).count(), 0);
   assert.ok(await tab.evaluate(() => !JSON.stringify(localStorage).includes("VY-")));
+  await click(c, "Appearance Studio");
+  console.log("Testing Appearance Studio");
+  async function selectAll(selector, expected) {
+    const buttons = c.locator(selector);
+    await buttons.first().waitFor();
+    assert.equal(await buttons.count(), expected);
+    for (const item of await buttons.all()) {
+      await item.click();
+      assert.equal(await item.getAttribute("aria-pressed"), "true");
+    }
+  }
+  for (const mode of ["Light","Dark"]) {
+    await click(c, mode);
+    await selectAll(".studio-swatches button",13);
+  }
+  await selectAll('[aria-label="Conversation wallpaper"] button',3);
+  await click(c, "Backdrops");
+  await selectAll(".studio-thumb",9);
+  for (const range of await c.locator('.appearance-studio input[type=range]').all()) await range.press("End");
+  await c.waitForFunction(() => Object.keys(localStorage).some(key => key.startsWith("backdrop-blur:") && localStorage[key] === "20"));
+  await click(c, "Reset appearance");
+  await click(c, "Done");
+  await dialog(c).waitFor({state:"hidden"});
+  await click(c,"Add a connection");
+  await c.locator("#veyra-code").fill(current);
+  const minContrast = await c.evaluate(async () => {
+    const { HERO_UI_THEME_PRESETS } = await import("/src/data/herouiThemePresets.js");
+    const ctx = document.createElement("canvas").getContext("2d",{willReadFrequently:true});
+    function luminance(color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(0,0,1,1);
+      const [r,g,b] = Array.from(ctx.getImageData(0,0,1,1).data, v => {
+        const n = v/255;
+        return n <= 0.04045 ? n/12.92 : ((n+0.055)/1.055)**2.4;
+      });
+      return .2126*r + .7152*g + .0722*b;
+    }
+    const values = [];
+    for (const theme of ["light","dark"]) {
+      document.documentElement.dataset.theme = theme;
+      document.documentElement.classList.toggle("dark",theme === "dark");
+      for (const {id} of HERO_UI_THEME_PRESETS) {
+        document.documentElement.dataset.themePreset = id;
+        const style = getComputedStyle(document.querySelector(".cn-dialog .cn-button.primary"));
+        values.push((luminance(style.color)+.05)/(luminance(style.backgroundColor)+.05));
+      }
+    }
+    return Math.min(...values);
+  });
+  console.log("Minimum primary contrast", minContrast);
+  assert.ok(minContrast >= 4.5);
+  await c.keyboard.press("Escape");
+  await click(tab, "Connections");
+  await click(tab, "Add a connection");
+  await tab.evaluate(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      const stream = document.createElement("canvas").captureStream();
+      window.openTrack = stream.getVideoTracks()[0];
+      return stream;
+    };
+  });
+  await click(tab,"Scan QR code");
+  await tab.waitForFunction(() => window.openTrack?.readyState === "live");
+  await tab.evaluate(() => {
+    window.testAccount = "b";
+    window.dispatchEvent(new Event("test-account"));
+  });
+  await tab.waitForFunction(() => window.openTrack.readyState === "ended");
+  assert.equal(await tab.locator("video").count(),0);
   assert.deepEqual(errors, []);
   console.log("Unblock, cancel, missed request, silent reconnect, decline and account reset passed");
 });

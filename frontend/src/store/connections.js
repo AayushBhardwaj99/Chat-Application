@@ -165,9 +165,17 @@ export function connectionsSlice(set, get) {
     socket.on("connections:identity-changed", identityChanged);
     socket.on("disconnect", disconnect);
     socket.on("connect", connect);
+    // A committed write can lose its notification. Recheck visible idle tabs
+    // without unmounting the composer on every healthy background read.
+    const reconcile = setInterval(() => {
+      if (generation !== owner || !socket.connected || globalThis.document?.hidden ||
+          get().permissionsPending || flights.size || actions.size || Date.now() - lastRefresh < 30000) return;
+      refresh(true, true, true);
+    }, 60000);
     if (!socket.connected) disconnect();
     else if (get().offline) connect();
     return () => {
+      clearInterval(reconcile);
       socket.off("connections:changed", changed);
       socket.off("connections:identity-changed", identityChanged);
       socket.off("disconnect", disconnect);
@@ -198,7 +206,7 @@ export function connectionsSlice(set, get) {
           for (const item of data.items) rows.set(item.id, item);
           after = data.next;
           // Retain previously loaded pages when refreshing a long list.
-        } while (!more && after && (kind === "incoming" || rows.size < page.items.length));
+        } while (!more && after && rows.size < (kind === "incoming" ? 100 : page.items.length));
         const items = [...rows.values()];
         if (kind === "incoming") reconcileIncoming(items, more);
         set({ [kind]: { ...emptyPage(), items, ready: true, next: after } });
@@ -215,7 +223,7 @@ export function connectionsSlice(set, get) {
     return task;
   }
 
-  async function refresh(force = false, retryConflict = true) {
+  async function refresh(force = false, retryConflict = true, background = false) {
     if (get().offline) return;
     if (!force && (get().permissionsPending || Date.now() - lastRefresh < 800)) return;
     clearTimeout(timer);
@@ -223,7 +231,7 @@ export function connectionsSlice(set, get) {
     lastRefresh = Date.now();
     const ticket = ++refreshId;
     const { sidebarTab, connectionTab, dialog } = get();
-    set({ permissionsPending: true, previewsReady: false });
+    if (!background) set({ permissionsPending: true, previewsReady: false });
     const requests = [loadPage("connected", false, force), loadPage("incoming", false, force), get().getConversations()];
     if (sidebarTab === "connections" && connectionTab === "outgoing") requests.push(loadPage("outgoing", false, force));
     if (dialog?.action === "blocked") requests.push(loadPage("blocked", false, force));

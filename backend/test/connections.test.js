@@ -151,6 +151,13 @@ test("isolated MongoDB", { skip: !process.env.MONGOD_PATH, timeout: 60000 }, asy
     pair.status = "accepted";
     await pair.save();
     assert.equal(await canMessage(b, a), true);
+    const { authorizeSend } = await import("../src/controllers/message.controller.js");
+    const { requestConnection } = await import("../src/controllers/connection.controller.js");
+    const req = { user: { _id: a }, params: { id: String(b) },
+      body: { veyraId: (await User.findById(b).select("+veyraId")).veyraId } };
+    const response = { status(code) { assert.equal(code, 503); return this; }, json() { return 503; } };
+    assert.equal(await authorizeSend(req, response, assert.fail), 503);
+    assert.equal(await requestConnection(req, response), 503);
     pair.blockedBy = [a, b];
     await assert.rejects(pair.validate());
     pair.status = "removed";

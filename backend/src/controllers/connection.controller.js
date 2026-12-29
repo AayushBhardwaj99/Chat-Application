@@ -109,6 +109,9 @@ async function createRequest(actor, veyraId, session) {
     { $inc: { __v: 1 } }, { session, timestamps: false },
   ).select("_id");
   if (!target) throw unavailable();
+  // Serialize a new outgoing row with deletion of the requesting account too.
+  const owner = await User.updateOne({ _id: actor }, { $inc: { __v: 1 } }, { session, timestamps: false });
+  if (!owner.matchedCount) throw unavailable();
   const pair = canonicalPair(actor, target._id);
   const row = await Relationship.findOne(pair).session(session) ?? new Relationship(pair);
   if (row.blockedBy.length || row.status === "accepted" || row.retryAfter > new Date()) throw unavailable();

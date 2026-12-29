@@ -1,13 +1,15 @@
 import express from "express";
+import mongoose from "mongoose";
 import User from "../models/user.model.js";
 import { provisionUser } from "../lib/provisionUser.js";
-import { connectionsChanged, io } from "../lib/socket.js";
+import { connectionsChanged, io, refreshPair } from "../lib/socket.js";
 import Relationship, { membership, peerOf } from "../models/relationship.model.js";
 import { verifyWebhook } from "@clerk/backend/webhooks";
 
 const router = express.Router();
 
 router.post("/", async (req, res) => {
+  let verified = false;
   try {
     const signingSecret = process.env.CLERK_WEBHOOK_SIGNING_SECRET;
     if (!signingSecret) {
@@ -25,6 +27,7 @@ router.post("/", async (req, res) => {
 
     // throws if the signature is wrong or the body was tampered with; only then do we trust evt.
     const evt = await verifyWebhook(request, { signingSecret });
+    verified = true;
 
     if (evt.type === "user.created" || evt.type === "user.updated") {
       const u = evt.data;
@@ -41,17 +44,20 @@ router.post("/", async (req, res) => {
 
     if (evt.type === "user.deleted") {
       if (evt.data.id) {
-        const removed = await User.findOneAndDelete({ clerkId: evt.data.id }).select("_id");
-        if (removed) {
-          io.in(String(removed._id)).disconnectSockets(true);
-          const rows = Relationship.find({
-            ...membership(removed._id), status: { $in: ["pending", "accepted"] }, blockedBy: { $size: 0 },
-          }).select("memberA memberB").lean();
-          for await (const row of rows) {
-            const result = await Relationship.updateOne({
-              _id: row._id, status: { $in: ["pending", "accepted"] }, blockedBy: { $size: 0 },
-            }, { $set: { status: "removed", respondedAt: new Date() }, $inc: { __v: 1 } });
-            if (result.modifiedCount) connectionsChanged(peerOf(row, removed._id));
+        const closed = await mongoose.connection.transaction(async session => {
+          const removed = await User.findOneAndDelete({ clerkId: evt.data.id }, { session }).select("_id");
+          if (!removed) return null;
+          const filter = { ...membership(removed._id), status: { $in: ["pending", "accepted"] } };
+          const rows = await Relationship.find(filter).session(session).select("memberA memberB").lean();
+          await Relationship.updateMany(filter,
+            { $set: { status: "removed", respondedAt: new Date() }, $inc: { __v: 1 } }, { session });
+          return { id: removed._id, peers: rows.map(row => peerOf(row, removed._id)) };
+        });
+        if (closed) {
+          io.in(String(closed.id)).disconnectSockets(true);
+          for (const peer of closed.peers) {
+            refreshPair(peer, closed.id);
+            connectionsChanged(peer);
           }
         }
       }
@@ -60,6 +66,7 @@ router.post("/", async (req, res) => {
     res.status(200).json({ received: true });
   } catch (error) {
     console.error(JSON.stringify({ event: "Error in Clerk webhook" }));
+    if (verified) return res.status(503).json({ message: "Webhook processing unavailable" });
     res.status(400).json({ message: "Webhook verification failed" });
   }
 });

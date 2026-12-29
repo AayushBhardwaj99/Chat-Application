@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ImagePlus, ScanLine } from "lucide-react";
 
 import { normalizeCode, validCode } from "../../lib/connectionCode";
+import { safeQRDimensions } from "../../lib/qrDimensions";
 
 async function decode(source, width, height, limit) {
   const { default: jsQR } = await import("jsqr");
@@ -116,6 +117,12 @@ export function CodeScanner({ onCode, disabled }) {
     setStatus("Reading image…");
     let image;
     try {
+      const bytes = await file.arrayBuffer();
+      if (job.current !== ticket) return;
+      if (!safeQRDimensions(bytes, file.type)) {
+        setStatus(invalid + " Use a still image up to 24 megapixels.");
+        return;
+      }
       image = await createImageBitmap(file);
       if (job.current !== ticket) return;
       if (image.width * image.height > 24000000) {

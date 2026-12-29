@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire, registerHooks } from "node:module";
 import { once } from "node:events";
-import { randomUUID } from "node:crypto";
+import { randomUUID, randomBytes, createHmac } from "node:crypto";
 import { setTimeout as pause } from "node:timers/promises";
 import mongoose from "mongoose";
 import express from "express";
@@ -18,6 +18,7 @@ const clerk = `
   export const clerkClient = {};
   export const getAuth = req => ({ userId: ["a","b","c"].includes(req.headers.authorization) ? req.headers.authorization : null });
   export function verifyToken(sub) {
+    if (sub === "expired") return { sub: "a", sid: "test", exp: Date.now()/1000 - 1 };
     if (!["a","b","c"].includes(sub)) throw Error();
     return { sub, sid: "test", exp: Date.now()/1000 + 300 };
   }
@@ -50,6 +51,10 @@ test("private connections on a MongoDB replica set", { skip: !process.env.MONGOD
   app.use("/api/messages", (await import("../src/routes/message.route.js")).default);
   app.use("/api/connections", (await import("../src/routes/connection.route.js")).default);
   hooks.deregister();
+  const webhookKey = randomBytes(32);
+  process.env.CLERK_WEBHOOK_SIGNING_SECRET = "whsec_" + webhookKey.toString("base64");
+  app.use("/webhook", express.raw({ type: "application/octet-stream" }),
+    (await import("../src/webhooks/clerk.webhooks.js")).default);
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   const base = "http://127.0.0.1:" + server.address().port;
@@ -95,6 +100,10 @@ test("private connections on a MongoDB replica set", { skip: !process.env.MONGOD
 
   await t.test("authentication, own code, empty directory, pre-approval send and unavailable codes", async () => {
     assert.equal((await call("unknown", "connections/me")).status, 401);
+    assert.equal((await fetch(base + "/api/connections/me")).status, 401);
+    assert.equal((await request("a", a.veyraId)).status, 404);
+    assert.equal((await call("c","messages/invalid")).status, 400);
+    assert.equal((await call("c","connections/requests?direction=incoming&after=bad")).status,400);
     assert.equal((await call("a", "connections/me")).data.veyraId, a.veyraId);
     assert.deepEqual((await call("a", "messages/users")).data, []);
     assert.equal((await send("a", b)).status, 403);
@@ -336,6 +345,9 @@ test("private connections on a MongoDB replica set", { skip: !process.env.MONGOD
     });
     const discard = t.mock.method(chatMedia, "discard", async () => {});
     assert.equal((await send("a", b, image())).status, 403);
+    const video = new FormData();
+    video.set("media", new Blob(["fixture"], { type:"video/mp4" }), "clip.mp4");
+    assert.equal((await send("c", b, video)).status,403);
     assert.equal(uploads.mock.callCount(), 0);
     const row = await connectPair();
     const key = randomUUID();
@@ -354,6 +366,20 @@ test("private connections on a MongoDB replica set", { skip: !process.env.MONGOD
     assert.equal((await send("a", b, image(), second)).status, 201);
     assert.equal((await send("a", b, image(), second)).status, 200);
     assert.equal(uploads.mock.callCount(), 2);
+    const original = mongoose.connection.transaction.bind(mongoose.connection);
+    const uncertain = t.mock.method(mongoose.connection, "transaction", async callback => {
+      await original(callback);
+      throw Object.assign(Error("lost commit response"), {
+        hasErrorLabel: label => label === "UnknownTransactionCommitResult",
+      });
+    });
+    const lost = randomUUID();
+    assert.equal((await send("a", b, image(), lost)).status, 503);
+    uncertain.mock.restore();
+    assert.equal((await send("a", b, image(), lost)).status, 200);
+    assert.equal(discard.mock.callCount(), 1);
+    assert.equal(uploads.mock.callCount(), 3);
+    assert.equal(await Message.countDocuments(), 2);
     await change("a", row.id, "block");
     assert.match((await call("b", "messages/" + a.id)).data[0].image, /ik.imagekit.io/);
   });
@@ -442,6 +468,7 @@ test("private connections on a MongoDB replica set", { skip: !process.env.MONGOD
     }
     const bad = open("bad");
     await once(bad, "connect_error");
+    await once(open("expired"), "connect_error");
     const alice = open("a");
     const bob = open("b");
     const other = open("c");
@@ -482,5 +509,88 @@ test("private connections on a MongoDB replica set", { skip: !process.env.MONGOD
     assert.equal(other.messages.length, 0);
     assert.deepEqual(other.presence.flat(), []);
     assert.equal(io.sockets.adapter.rooms.get(b.id).size, 1);
+  });
+
+  await t.test("silent revocation, concurrent retries, bulk delete and database errors", async t => {
+    await reset();
+    const row = await connectPair();
+    const start = performance.now();
+    const key = randomUUID();
+    const replies = await Promise.all(Array.from({length: 6}, () => send("a", b, {text:"retry"}, key)));
+    assert.deepEqual(replies.map(r => r.status).sort(), [200,200,200,200,200,201]);
+    console.log("six retries ms", Math.round(performance.now()-start));
+    assert.equal(await Message.countDocuments(), 1);
+    const second = await send("a", b);
+    const body = {messageIds:[replies[0].data._id, second.data._id], scope:"everyone"};
+    assert.equal((await call("b", "messages/delete", body)).status, 403);
+    assert.equal((await call("a", "messages/delete", body)).status, 200);
+    assert.equal((await send("a", b, {text:"retry"}, key)).status, 409);
+    assert.deepEqual((await call("b","messages/" + a.id)).data, []);
+    const down = t.mock.method(mongoose.connection, "transaction", async () => { throw Error("unavailable"); });
+    assert.equal((await send("b", a)).status, 503);
+    down.mock.restore();
+    // Commit the same state change without invoking the postcommit publisher.
+    await Relationship.updateOne({_id:row.id}, {$set:{status:"removed"}, $inc:{__v:1}});
+    assert.equal((await send("b", a)).status, 403);
+    assert.equal(await Message.countDocuments(), 2);
+  });
+
+  await t.test("queue load and pagination", async () => {
+    await reset();
+    let size = 0;
+    for (const n of [0, 1, 50, 51, 99, 100, 1000]) {
+      const rows = Array.from({ length: n - size }, () => {
+        const requestedBy = new mongoose.Types.ObjectId();
+        return { ...canonicalPair(c._id, requestedBy), requestedBy, requestedAt: new Date(),
+          status: "pending", blockedBy: [], __v: 0 };
+      });
+      if (rows.length) await Relationship.collection.insertMany(rows);
+      size = n;
+      const start = performance.now();
+      let after, reads = 0, count = 0;
+      do {
+        const result = await call("c", "connections/requests?direction=incoming" + (after ? "&after=" + after : ""));
+        assert.equal(result.status, 200);
+        reads++;
+        count += result.data.items.length;
+        after = result.data.next;
+        if (reads === 2) console.log("first100", n, Math.round(performance.now()-start));
+      } while (after);
+      assert.equal(count, n);
+      console.log("queue", n, reads, Math.round(performance.now()-start), "ms heapMiB", Math.round(process.memoryUsage().heapUsed/1048576));
+    }
+  });
+
+  await t.test("signed deletion is retryable and fences in-flight sends", async t => {
+    await reset();
+    await connectPair();
+    assert.equal((await request("c", b.veyraId)).status, 201);
+    assert.equal((await send("a", b)).status, 201);
+    const body = JSON.stringify({ type: "user.deleted", object: "event", data: { id: "b" } });
+    const id = "msg_" + randomUUID();
+    const timestamp = String(Math.floor(Date.now()/1000));
+    const signature = createHmac("sha256", webhookKey).update([id, timestamp, body].join(".")).digest("base64");
+    const deliver = (payload = body) => fetch(base + "/webhook", { method: "POST", body: payload,
+      headers: { "content-type": "application/octet-stream", "svix-id": id,
+        "svix-timestamp": timestamp, "svix-signature": "v1," + signature } });
+    assert.equal((await deliver(body + " ")).status, 400);
+    const find = Relationship.find;
+    const fail = t.mock.method(Relationship, "find", function (filter, ...args) {
+      if (filter.status?.$in) throw Error("cleanup failure");
+      return find.call(this, filter, ...args);
+    });
+    const failed = await deliver();
+    fail.mock.restore();
+    assert.equal(failed.status, 503);
+    assert.ok(await User.exists({ _id: b._id }), "lost the handle needed to retry closure");
+    const result = await interleave(t,
+      q => q.model === Relationship && q.op === "updateOne" && q.getUpdate().$inc?.sendFence,
+      () => send("a", b), async () => assert.equal((await deliver()).status, 200));
+    assert.equal(result.status, 403);
+    assert.equal((await deliver()).status, 200);
+    assert.equal(await User.exists({ _id: b._id }), null);
+    assert.equal(await Relationship.countDocuments({status:"removed"}), 2);
+    assert.equal(await Message.countDocuments(), 1);
+    assert.ok(!io.sockets.adapter.rooms.has(b.id));
   });
 });
