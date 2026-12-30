@@ -63,7 +63,7 @@ function App() {
 
   if (isSignedIn && !authUser) return (
     <main className="min-h-screen grid place-content-center gap-4 text-center bg-background text-foreground">
-      <h1>Unable to connect to Veyra</h1>
+      <h1>Unable to connect to Vaelith</h1>
       <p>Check your connection and try again.</p>
       <button onClick={checkAuth}>Retry</button>
     </main>
@@ -80,7 +80,7 @@ function App() {
               element={!isSignedIn ? <AuthPage /> : <Navigate to={"/"} replace />}
             />
             <Route path="*" element={<main className="min-h-screen grid place-content-center gap-4 text-center bg-background text-foreground">
-              <h1>Page not found</h1><a href="/">Return to Veyra</a>
+              <h1>Page not found</h1><a href="/">Return to Vaelith</a>
             </main>} />
           </Routes>
         </Suspense>

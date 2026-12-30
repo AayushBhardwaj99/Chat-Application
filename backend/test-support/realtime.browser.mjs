@@ -29,7 +29,7 @@ const clerk = `
 
 const channel = process.env.VEYRA_BROWSER === "msedge" ? "msedge" : "chrome";
 // Includes cold compiler startup, four tabs, QR conversions and 38 appearance choices.
-test("isolated Veyra connections in " + (process.env.VEYRA_MATRIX === "1" ? "browser matrix" : channel), { timeout: 360000 }, async t => {
+test("isolated Vaelith connections in " + (process.env.VEYRA_MATRIX === "1" ? "browser matrix" : channel), { timeout: 360000 }, async t => {
   assert.ok(process.env.MONGOD_PATH);
   const cleanup = [];
   const resources = { after: close => cleanup.unshift(close) };
@@ -88,15 +88,15 @@ test("isolated Veyra connections in " + (process.env.VEYRA_MATRIX === "1" ? "bro
             ? route.continue() : route.abort());
           await page.addInitScript(() => { window.testAccount = "a"; });
           await page.goto(origin,{timeout:60000});
-          const trigger = page.getByRole("button",{name:"My Veyra ID",exact:true}).first();
+          const trigger = page.getByRole("button",{name:"My Vaelith ID",exact:true}).first();
           await trigger.focus();
           await page.keyboard.press("Enter");
           await page.locator(".cn-code > svg").waitFor();
           assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
           await page.keyboard.press("Escape");
           await page.getByRole("dialog").waitFor({state:"hidden"});
-          await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "My Veyra ID" ||
-            document.activeElement?.textContent.trim() === "My Veyra ID", null, { timeout:3000 });
+          await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "My Vaelith ID" ||
+            document.activeElement?.textContent.trim() === "My Vaelith ID", null, { timeout:3000 });
           await page.setViewportSize({width:1366,height:768});
           await page.getByRole("button",{name:"Connections",exact:true}).click();
           await page.getByRole("button",{name:"Add a connection",exact:true}).first().click();
@@ -160,10 +160,10 @@ test("isolated Veyra connections in " + (process.env.VEYRA_MATRIX === "1" ? "bro
     document.documentElement.classList.remove("dark");
     document.documentElement.dataset.themePreset = "sky";
   });
-  await click(b, "My Veyra ID");
-  await click(tab, "My Veyra ID");
+  await click(b, "My Vaelith ID");
+  await click(tab, "My Vaelith ID");
   const previous = await code(tab).textContent();
-  await click(b, "Regenerate Veyra ID");
+  await click(b, "Regenerate Vaelith ID");
   await click(b, "Regenerate");
   await tab.waitForFunction(old => {
     const value = document.querySelector(".cn-code strong")?.textContent;
@@ -399,7 +399,7 @@ test("isolated Veyra connections in " + (process.env.VEYRA_MATRIX === "1" ? "bro
   await restricted.waitFor();
   assert.equal(await composer(a).count(), 0);
   assert.equal(await badge(c).count(), 0);
-  await click(b, "My Veyra ID");
+  await click(b, "My Vaelith ID");
   await click(b, "Blocked connections");
   await click(b, "Unblock");
   await dialog(b).getByRole("button", { name: "Unblock", exact: true }).click();
@@ -421,7 +421,7 @@ test("isolated Veyra connections in " + (process.env.VEYRA_MATRIX === "1" ? "bro
   await badge(tab).waitFor();
   await click(c, "Cancel request");
   await badge(tab).waitFor({ state: "detached" });
-  await click(a, "My Veyra ID");
+  await click(a, "My Vaelith ID");
   const aCode = await code(a).textContent();
   await a.keyboard.press("Escape");
   await a.evaluate(async () => (await import("/src/store/useAuthStore.js")).useAuthStore.getState().socket.disconnect());
@@ -433,7 +433,7 @@ test("isolated Veyra connections in " + (process.env.VEYRA_MATRIX === "1" ? "bro
   await a.locator(".cn-tabs button").nth(1).click();
   await click(a, "Decline");
   await text(c, "No pending requests.").waitFor();
-  await click(tab, "My Veyra ID");
+  await click(tab, "My Vaelith ID");
   await code(tab).waitFor();
   await tab.evaluate(() => {
     window.testAccount = "c";

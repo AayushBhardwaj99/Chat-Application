@@ -44,7 +44,7 @@ export function WallpaperPicker() {
 
   return (
     <section className="studio-gallery">
-      <h3>VEYRA ORIGINALS <small aria-live="polite">{wallpaper.label}</small></h3>
+      <h3>VAELITH ORIGINALS <small aria-live="polite">{wallpaper.label}</small></h3>
       <div className="studio-grid">
         {WALLPAPERS.map((item) => (
           <WallpaperThumb

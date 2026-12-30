@@ -33,7 +33,7 @@ async function decode(source, width, height, limit) {
   return code;
 }
 
-const invalid = "Choose a single QR code containing only a valid Veyra ID.";
+const invalid = "Choose a single QR code containing only a valid Vaelith ID.";
 
 export function CodeScanner({ onCode, disabled }) {
   const [scanning, setScanning] = useState(false);

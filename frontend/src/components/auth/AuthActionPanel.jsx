@@ -20,7 +20,7 @@ export function AuthActionPanel() {
   return (
     <section className="auth-action" aria-labelledby="auth-welcome">
       <AppLogo size={104} className="mx-auto" alt="" />
-      <h2 id="auth-welcome">Welcome to Veyra.</h2>
+      <h2 id="auth-welcome">Welcome to Vaelith.</h2>
       <p>The people who matter are never too far away.</p>
       <Button
         fullWidth
@@ -30,7 +30,7 @@ export function AuthActionPanel() {
         isDisabled={!clerk.loaded}
         onPress={openSignIn}
       >
-        Enter Veyra
+        Enter Vaelith
         <ArrowRightIcon aria-hidden />
       </Button>
       <div className="auth-provider">

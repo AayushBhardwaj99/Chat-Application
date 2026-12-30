@@ -8,8 +8,8 @@ import { useChatStore } from "../../store/useChatStore";
 import { PageControls } from "./ConnectionList";
 
 const titles = {
-  add: "Make a connection.", me: "My Veyra ID", blocked: "Blocked connections",
-  rotate: "Regenerate Veyra ID?", remove: "Remove connection?", block: "Block user?",
+  add: "Make a connection.", me: "My Vaelith ID", blocked: "Blocked connections",
+  rotate: "Regenerate Vaelith ID?", remove: "Remove connection?", block: "Block user?",
   history: "Block user?", unblock: "Unblock this connection?",
 };
 
@@ -23,8 +23,8 @@ function AddConnection({ busy, close }) {
       event.preventDefault();
       if (valid && !busy) perform("add", code);
     }}>
-      <p>Enter or scan a friend's Veyra ID to send a private connection request.</p>
-      <label htmlFor="veyra-code">Veyra ID</label>
+      <p>Enter or scan a friend's Vaelith ID to send a private connection request.</p>
+      <label htmlFor="veyra-code">Vaelith ID</label>
       <input id="veyra-code" autoFocus autoComplete="off" autoCorrect="off" spellCheck={false}
         placeholder="VY-XXXX-XXXX-XXXX" value={code} disabled={busy} aria-describedby="code-hint"
         onChange={event => {
@@ -47,7 +47,7 @@ function CodeCard({ code }) {
     const { me, dialog, offline } = useChatStore.getState();
     if (!me.ready || me.veyraId !== code || dialog?.action !== "me" || offline) return;
     setFeedback("");
-    const text = `Connect with me on Veyra.\n\nMy Veyra ID: ${code}\n\nEnter this code in Add Connection to send me a request.`;
+    const text = `Connect with me on Vaelith.\n\nMy Vaelith ID: ${code}\n\nEnter this code in Add Connection to send me a request.`;
     try {
       if (share && navigator.share && (!navigator.canShare || navigator.canShare({ text }))) {
         await navigator.share({ text });
@@ -60,8 +60,8 @@ function CodeCard({ code }) {
     }
   }
   return <div className="cn-code">
-    <QRCodeSVG value={code} size={168} level="M" marginSize={4} title="My Veyra ID QR code" />
-    <span>Scan to fill in my Veyra ID</span>
+    <QRCodeSVG value={code} size={168} level="M" marginSize={4} title="My Vaelith ID QR code" />
+    <span>Scan to fill in my Vaelith ID</span>
     <strong>{code}</strong>
     <div className="connection-line">
       <button className="cn-button" onClick={() => exchange(false)}><Copy size={15} />Copy ID</button>
@@ -84,7 +84,7 @@ function Identity({ busy }) {
       onClick={() => perform("preferences", !me.allowConnectionRequests)} disabled={busy || me.loading}>
       <b>Allow new connection requests</b><span className="cn-switch" />
     </button>
-    <button className="cn-option" disabled={busy || me.loading} onClick={() => show("rotate")}><RefreshCw size={16} />Regenerate Veyra ID<ChevronRight size={16} /></button>
+    <button className="cn-option" disabled={busy || me.loading} onClick={() => show("rotate")}><RefreshCw size={16} />Regenerate Vaelith ID<ChevronRight size={16} /></button>
     <button className="cn-option" disabled={busy} onClick={() => show("blocked")}><Ban size={16} />Blocked connections<ChevronRight size={16} /></button>
   </>;
 }
@@ -100,7 +100,7 @@ function Blocked() {
     </div>)}
     {page.ready && !page.items.length && <p role="status">No blocked connections.</p>}
     <PageControls kind="blocked" />
-    <button className="cn-link" onClick={() => show("me")}>Back to My Veyra ID</button>
+    <button className="cn-link" onClick={() => show("me")}>Back to My Vaelith ID</button>
   </>;
 }
 
@@ -108,7 +108,7 @@ function Confirm({ action, row, busy, close }) {
   const perform = useChatStore(state => state.perform);
   const show = useChatStore(state => state.showDialog);
   const messages = {
-    rotate: "Your old Veyra ID will stop working. Existing connections and pending requests will remain unchanged.",
+    rotate: "Your old Vaelith ID will stop working. Existing connections and pending requests will remain unchanged.",
     remove: "New messaging will be disabled. Your chat history will remain available. Reconnecting requires a new approved request.",
     unblock: "The identity behind this reference is unavailable. Unblocking does not restore messaging. A new approved request is required.",
   };

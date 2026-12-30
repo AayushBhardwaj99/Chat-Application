@@ -1,4 +1,4 @@
-export const APP_NAME = "Veyra";
+export const APP_NAME = "Vaelith";
 
 export function AppLogo({ className = "", size = 32, alt = APP_NAME }) {
   return (

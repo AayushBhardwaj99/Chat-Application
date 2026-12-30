@@ -51,7 +51,7 @@ const actionMessages = {
   accept: "Connection accepted.", decline: "Request declined.", cancel: "Request cancelled.",
   block: "Connection blocked.", history: "Connection blocked.", remove: "Connection removed.",
   unblock: "Unblocked. A new request is required to connect.",
-  rotate: "Veyra ID regenerated.", preferences: "Privacy preference updated.",
+  rotate: "Vaelith ID regenerated.", preferences: "Privacy preference updated.",
   add: "Connection request sent. Messaging is available after acceptance.",
 };
 
@@ -279,7 +279,7 @@ export function connectionsSlice(set, get) {
       if (generation !== account) return;
       const status = error.response?.status;
       const message = action === "add" && status === 404
-        ? "This Veyra ID is unavailable. Check the code or try again later."
+        ? "This Vaelith ID is unavailable. Check the code or try again later."
         : feedback(error, "Could not confirm this action. Check your connection.");
       if (dialog && dialog === get().dialog && (action === "add" || own)) set({ dialogError: message });
       else toast.error(message);

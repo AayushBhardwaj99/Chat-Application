@@ -1,10 +1,10 @@
 <div align="center">
-  <img src="frontend/public/logo.png" width="64" alt="Veyra logo" />
-  <h1>Veyra</h1>
+  <img src="frontend/public/logo.png" width="64" alt="Vaelith logo" />
+  <h1>Vaelith</h1>
   <p><strong>Good conversations. Great connections.</strong></p>
   <p>A real-time messenger for one-to-one conversations, photo and video sharing, and a workspace you can make your own.</p>
-  <p><a href="https://veyra-xi-dun.vercel.app"><strong>Open Veyra ↗</strong></a> · <a href="#inside-the-app">Features</a> · <a href="#run-locally">Local setup</a> · <a href="SECURITY-REVIEW.md">Security review</a></p>
-  <img src="docs/images/veyra-sign-in.png" width="960" alt="Veyra sign-in page with crimson glass chat bubbles and the Enter Veyra button" />
+  <p><a href="https://veyra-xi-dun.vercel.app"><strong>Open Vaelith ↗</strong></a> · <a href="#inside-the-app">Features</a> · <a href="#run-locally">Local setup</a> · <a href="SECURITY-REVIEW.md">Security review</a></p>
+  <img src="frontend/public/vaelith-sign-in.png" width="960" alt="Vaelith sign-in page with crimson glass chat bubbles and the Enter Vaelith button" />
 </div>
 
 ## Inside the app
@@ -77,14 +77,14 @@ Consult the [release checklist and QA results](docs/RELEASE.md) before promotion
 
 ## Privacy and current limits
 
-- Conversation history is participant-scoped. Global deletion checks sender ownership on the server. The server processes readable message text, so Veyra does **not** provide end-to-end encryption.
+- Conversation history is participant-scoped. Global deletion checks sender ownership on the server. The server processes readable message text, so Vaelith does **not** provide end-to-end encryption.
 - New media uploads are private and use one-hour signed delivery links. Anyone holding a valid link can use it until expiry. Older assets depend on the ImageKit account’s delivery settings.
 - Long conversations currently load their full history. Rate limits apply per backend process, and the current composer retains its retry key only within the open session.
 
 The [security review](SECURITY-REVIEW.md) documents the tested boundaries, remaining risks and staging checks.
 ## Architecture and API reference
 
-Veyra has two independently deployed applications. The browser talks directly to Clerk for sign-in. Express and Socket.IO share an HTTP server and use the same MongoDB user identity. HTTP handles durable writes and history reads. Socket.IO carries live changes while a conversation is open.
+Vaelith has two independently deployed applications. The browser talks directly to Clerk for sign-in. Express and Socket.IO share an HTTP server and use the same MongoDB user identity. HTTP handles durable writes and history reads. Socket.IO carries live changes while a conversation is open.
 
 ~~~mermaid
 sequenceDiagram
@@ -155,7 +155,7 @@ Routes below use the backend origin. The message routes and session check requir
 1. Open the app in two browser profiles and sign in with separate test accounts. From **People**, find the other account and open a direct conversation.
 2. Send a text message from the first profile. Watch the second profile for typing, delivery and the sidebar preview. Try an image to see how media appears in the thread.
 3. Select a test message and choose **Delete for me**. Check the other account’s view. Then send a fresh test message and use **Delete for everyone** from its sender’s account.
-4. Open **Appearance Studio**. Choose a Veyra Originals backdrop, adjust dimming between 0–80% and blur between 0–20 px, then change the conversation wallpaper. Refresh to see which settings the browser remembers for that account.
+4. Open **Appearance Studio**. Choose a Vaelith Originals backdrop, adjust dimming between 0–80% and blur between 0–20 px, then change the conversation wallpaper. Refresh to see which settings the browser remembers for that account.
 5. Narrow the viewport to phone width. Open a conversation, compose a multiline message, then use the back control to return to the list.
 
 ## Troubleshooting

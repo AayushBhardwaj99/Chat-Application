@@ -78,9 +78,9 @@ function EmptyConnections() {
     <div className="cn-empty">
       <div className="cn-illustration" aria-hidden><UsersRound size={66} strokeWidth={1.15} /><Check size={28} /></div>
       <h2>Great conversations start with a connection.</h2>
-      <p>Share your Veyra ID or enter a friend's code to connect.</p>
+      <p>Share your Vaelith ID or enter a friend's code to connect.</p>
       <button className="cn-button primary" onClick={() => show("add")}><UserPlus size={16} />Add a connection</button>
-      <button className="cn-link" onClick={() => show("me")}>My Veyra ID</button>
+      <button className="cn-link" onClick={() => show("me")}>My Vaelith ID</button>
     </div>
   );
 }

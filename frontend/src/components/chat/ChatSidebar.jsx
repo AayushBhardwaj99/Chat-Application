@@ -98,14 +98,14 @@ function ChatSidebar({ searchRef, onStartChat }) {
       <div className="workspace-profile">
         <UserButton appearance={{ elements: { avatarBox: "size-9" } }}>
           <UserButton.MenuItems>
-            <UserButton.Action label="My Veyra ID" labelIcon={<ShieldCheck size={16} />} onClick={() => showDialog("me")} />
+            <UserButton.Action label="My Vaelith ID" labelIcon={<ShieldCheck size={16} />} onClick={() => showDialog("me")} />
           </UserButton.MenuItems>
         </UserButton>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">{authUser?.fullName || "My profile"}</p>
           <p className="truncate text-xs text-muted">{authUser?.email}</p>
         </div>
-        <button className="connection-icon" aria-label="My Veyra ID" title="My Veyra ID" onClick={() => showDialog("me")}><ShieldCheck size={18} /></button>
+        <button className="connection-icon" aria-label="My Vaelith ID" title="My Vaelith ID" onClick={() => showDialog("me")}><ShieldCheck size={18} /></button>
         {!isLargeScreen && !activeConversationId && <ThemePresetPicker />}
       </div>
     </aside>

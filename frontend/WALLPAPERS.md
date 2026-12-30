@@ -1,4 +1,4 @@
-# Veyra Originals
+# Vaelith Originals
 
 The nine workspace backdrops in `src/data/wallpapers.js` use the supplied 1600 × 900 WebPs at `public/wallpapers/<id>.webp`. Gallery previews use 384 × 216 WebPs at `public/wallpapers/thumbs/originals/<id>.webp`.
 

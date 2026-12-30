@@ -12,7 +12,7 @@ export function NoConversationPlaceholder({ onStartChat }) {
         <img src={conversationArt} alt="" width="1672" height="941" draggable={false} />
         <h1>
           {firstName ? "Welcome back, " : "Welcome to "}
-          <em>{firstName || "Veyra"}.</em>
+          <em>{firstName || "Vaelith"}.</em>
         </h1>
         <p>Pick up where you left off, or start something new.</p>
         <button type="button" className="welcome-action" onClick={onStartChat}>
